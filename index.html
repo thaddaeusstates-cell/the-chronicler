@@ -44,4 +44,4 @@ $('allExport').onclick=()=>download(library,'chronicler-library.json');$('allImp
 $('export').onclick=()=>download({version:21,campaign:active},active.name.replace(/[^a-z0-9]+/gi,'-')+'-backup.json');$('file').onchange=async()=>{let c=active;try{let x=JSON.parse(await $('file').files[0].text());if(active!==c)return;let d;if(x.version===21&&x.campaign){if(x.campaign.id!==c.id)throw Error('Backup belongs to another campaign');d=x.campaign.data}else{if(c.id!=='glass')throw Error('Legacy backups require conversion');d=x}if(!validData(d)||c.id!=='glass'&&(!Array.isArray(d.regions)||!d.regions.length))throw Error('Invalid campaign backup');if(confirm('Replace this campaign’s data?')){c.data=d;enter(c)}}catch(e){alert(e.message||'Invalid backup')} $('file').value=''};
 home();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(console.warn);
-</script></html>
+</script><script src="cloud.js"></script></html>
