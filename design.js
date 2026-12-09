@@ -2,7 +2,7 @@
 const make=(tag,cls,text)=>{let e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
 const btn=(text,fn,cls='')=>{let b=make('button',cls,text);b.type='button';b.onclick=fn;return b};
 const h=$('home'), main=document.querySelector('main'), nav=main.querySelector('.workspace-nav'), layout=main.querySelector('.workspace-layout');
-const brand=make('div','brand');brand.append(make('span','brand-mark','✦'),make('span','','THE CHRONICLER'),make('small','','4.3.3'));h.prepend(brand);
+const brand=make('div','brand');brand.append(make('span','brand-mark','✦'),make('span','','THE CHRONICLER'),make('small','','4.3.4'));h.prepend(brand);
 const intro=make('div','home-intro');intro.append(make('div','eyebrow','YOUR PERSONAL TABLETOP WORKSPACE'),make('h1','','Every world has a story.'),make('p','','Return to an adventure or begin something new.'));h.insertBefore(intro,$('worlds'));
 const heading=make('div','library-heading');heading.append(make('h2','','My campaigns'));h.insertBefore(heading,$('worlds'));
 const create=$('create').closest('section');const tools=make('details','home-tools');tools.append(make('summary','','Library management'));for(const e of [...h.children])if(e===create||e.id==='allExport'||e.id==='allImport'||e.id==='homeStatus'||(e.tagName==='BUTTON'&&e.textContent.includes('Import campaign')))tools.append(e);h.append(tools);create.hidden=true;heading.append(btn('+ New campaign',()=>{tools.open=true;create.hidden=false;create.scrollIntoView({block:'nearest'});$('newName').focus()},'primary'));
