@@ -3,7 +3,7 @@ const cloudURL='https://rhdyosyskzobbgbjstbq.supabase.co', cloudKey='sb_publisha
 const authKey='chronicler-auth-v3', linksKey='chronicler-links-v3';
 let auth=null, links={}, busy=false, timer;
 try{auth=JSON.parse(localStorage.getItem(authKey));links=JSON.parse(localStorage.getItem(linksKey))||{}}catch{}
-const panel=document.createElement('section');panel.style.cssText='margin:12px auto;max-width:1000px;padding:12px';panel.innerHTML='<strong>Cloud connection · v3.0.3</strong> <button id="cloudLogin">Sign in with Google</button><button id="cloudLogout">Sign out</button><button id="cloudSync">Sync now</button><button id="cloudLink">Link local campaigns</button><div id="cloudStatus" role="status"></div>';document.body.prepend(panel);
+const panel=document.createElement('section');panel.style.cssText='margin:12px auto;max-width:1000px;padding:12px';panel.innerHTML='<strong>Cloud connection · v3.1.1</strong> <button id="cloudLogin">Sign in with Google</button><button id="cloudLogout">Sign out</button><button id="cloudSync">Sync now</button><button id="cloudLink">Link local campaigns</button><div id="cloudStatus" role="status"></div>';document.body.prepend(panel);
 function cloudStatus(s){document.getElementById('cloudStatus').textContent=s;document.getElementById('cloudLogin').hidden=!!auth;for(const id of ['cloudLogout','cloudSync','cloudLink'])document.getElementById(id).hidden=!auth;}
 function storeAuth(a){localStorage.setItem(authKey,JSON.stringify(a));auth=a;}
 function storeLinks(){localStorage.setItem(linksKey,JSON.stringify(links));}
