@@ -1,0 +1,8 @@
+(function(root){'use strict';
+const int=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
+function roll(sides,count,modifier,manual){if(![4,6,8,10,12,20,100].includes(sides)||!int(count,1,20)||!int(modifier,-100,100))throw Error('Invalid dice');let values=manual;if(!Array.isArray(values)||values.length!==count||values.some(n=>!int(n,1,sides)))throw Error('Enter each physical die result');return {values,total:values.reduce((a,b)=>a+b,modifier),modifier};}
+function digital(sides,count,modifier){if(![4,6,8,10,12,20,100].includes(sides)||!int(count,1,20))throw Error('Invalid dice');const a=[];const limit=Math.floor(4294967296/sides)*sides;while(a.length<count){const n=crypto.getRandomValues(new Uint32Array(1))[0];if(n<limit)a.push(n%sides+1)}return roll(sides,count,modifier,a)}
+function initial(){return {pool:20,hp:12,max:27,events:[],revision:0}}
+function resolve(s,p,connected){if(!p||typeof p.id!=='string'||!p.id)throw Error('Missing action ID');if(s.events.some(e=>e.id===p.id))return s;if(!connected)throw Error('Shared resolution unavailable; resolve at table');if(p.revision!==s.revision)throw Error('State changed; review action again');if(!int(p.amount,1,Math.min(s.pool,s.max-s.hp)))throw Error('Invalid healing amount');return {...s,pool:s.pool-p.amount,hp:s.hp+p.amount,revision:s.revision+1,events:[...s.events,{id:p.id,type:'healing',actor:'Paladin',target:'Ally',ability:'Lay on Hands',amount:p.amount}]}}
+const api={roll,digital,initial,resolve};if(typeof module!=='undefined')module.exports=api;else root.ChroniclerGameplayLab=api;
+})(typeof window==='undefined'?globalThis:window);
