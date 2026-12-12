@@ -30,3 +30,15 @@
 
 /* C.2.1 compact, responsive builder */
 .beta-creator .creator-nav{display:flex;flex-wrap:wrap;gap:8px}.beta-creator .creator-nav button{flex:1 1 100px;min-width:0}.beta-creator input[type=checkbox],.beta-creator input[type=radio]{width:20px!important;height:20px!important;min-height:20px!important;min-width:20px!important;flex:0 0 20px;margin:4px;accent-color:#b99b60}.beta-creator label[hidden]{display:none!important}.beta-score-grid,.beta-bonus-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:12px 0}.beta-score{padding:12px;border:1px solid var(--border,#46505a);border-radius:10px}.beta-score label,.beta-bonus-grid label,.beta-origin>label{display:flex;flex-direction:column;gap:6px}.beta-score small{display:block;margin-top:8px}.beta-creator fieldset{min-width:0;margin:12px 0;padding:12px;border:1px solid var(--border,#46505a);border-radius:8px}.beta-creator fieldset label{justify-content:flex-start;gap:8px}.beta-spell-list{display:grid;gap:8px;max-height:60vh;overflow:auto}.beta-spell{border:1px solid var(--border,#46505a);padding:10px;border-radius:8px}.beta-spell label{display:flex;align-items:center;gap:8px}.beta-spell small{display:block;margin:4px 0}.beta-creator select{min-height:38px}.beta-creator form>section{min-width:0}.beta-creator [role=status]{overflow-wrap:anywhere}
+
+/* D.1.1: the fixed beta overlay owns the vertical scroll, not the clipped page behind it. */
+.ch-creator.beta-creator {overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;box-sizing:border-box;min-height:0;}
+.ch-creator.beta-creator > * {flex-shrink:0;min-width:0;}
+.character-library .beta-creator form {flex:0 0 auto;min-height:auto;display:flex;max-width:950px;margin:0 auto;width:100%;}
+.beta-creator form>section {width:100%;box-sizing:border-box;}
+.beta-creator .creator-nav {position:sticky;top:0;background:var(--bg);z-index:2;overflow:visible;}
+.original-creator>details,.original-creator>div,.original-creator>label {width:100%;max-width:950px;box-sizing:border-box;align-self:center;}
+.original-creator textarea {min-height:160px;resize:vertical;}
+.original-creator>button {width:auto;align-self:center;min-width:min(280px,100%);}
+.original-creator input[type=number] {max-width:180px;}
+.ch-new-character {max-width:640px;margin:auto;}
