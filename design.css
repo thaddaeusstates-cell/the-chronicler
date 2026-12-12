@@ -17,3 +17,13 @@
 .ch-player{z-index:110}.ph-status{margin:0;padding:6px 10px;background:var(--panel);border:1px solid var(--accent);border-radius:6px;flex:none}.ph-grid{grid-auto-rows:max-content}.ph-module{max-height:none;overflow:visible}.ph-skill-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.8fr);gap:6px;margin:5px 0;align-items:center}.ph-skill-row button{text-align:left;white-space:normal}.ch-player select{appearance:auto;pointer-events:auto;min-height:40px}.ph-drawer{z-index:2}.ph-vitals{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:540px){.ph-vitals{grid-template-columns:repeat(3,minmax(0,1fr))}.ph-skill-row{grid-template-columns:minmax(0,1fr) minmax(100px,.8fr)}}
 
 .ph-vitals>.ph-hp-button{display:grid;gap:3px;justify-items:center;align-content:center;padding:8px;min-width:0;border-color:var(--accent)}.ph-drawer[data-kind=health]{top:12px;bottom:12px;left:auto;right:12px;width:min(440px,calc(100% - 24px));max-height:none;box-sizing:border-box}.ph-drawer[data-kind=health] .ph-module{border:0;background:transparent;padding:8px 0}.ph-skill-row{grid-template-columns:24px 36px minmax(0,1fr) 60px;gap:8px;border-bottom:1px solid #ffffff15;padding:4px 0}.ph-skill-row button{text-align:center}.ph-skill-mark{font-size:20px;color:var(--accent);text-align:center}.ph-skill-row span{overflow-wrap:anywhere}.ch-player .ph-grid{min-width:0}.ph-vitals{min-width:0}.ph-header{min-width:0;flex-wrap:wrap}.ph-vitals strong{overflow-wrap:anywhere}@media(max-width:540px){.ph-skill-row{grid-template-columns:24px 32px minmax(0,1fr) 52px}}
+/* C.2 beta preview panel */
+.beta-creator form>section {padding:12px;max-width:100%;}
+.beta-creator form>section[hidden],.beta-creator fieldset div[hidden]{display:none!important}
+.beta-creator form>section>label{display:flex;flex-direction:column;gap:5px;margin:9px 0;max-width:560px;}
+.beta-creator form>section input,.beta-creator form>section select{max-width:100%;}
+.beta-creator fieldset>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;}
+.beta-creator fieldset>div>p{grid-column:1/-1;}
+.beta-creator fieldset label{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.beta-creator details{margin:8px 0;padding:10px;border:1px solid var(--border,#46505a);border-radius:8px;}
+.beta-creator form>div:last-child{display:flex;flex-wrap:wrap;gap:8px;padding:12px;}
