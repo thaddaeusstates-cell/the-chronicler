@@ -42,3 +42,17 @@
 .original-creator>button {width:auto;align-self:center;min-width:min(280px,100%);}
 .original-creator input[type=number] {max-width:180px;}
 .ch-new-character {max-width:640px;margin:auto;}
+/* D.1.2 player-facing flow */
+.beta-creator [hidden]{display:none!important;}
+.beta-creator .beta-feature{padding:10px 0;border-bottom:1px solid var(--border,#46505a);}
+.beta-creator .beta-source{font-size:.9rem;margin:5px 0;max-width:100%;overflow-wrap:anywhere;}
+.beta-creator .beta-source p{white-space:pre-wrap;line-height:1.5;}
+.beta-creator .beta-source small{display:block;margin-top:6px;}
+.beta-creator textarea{width:100%;box-sizing:border-box;min-height:100px;resize:vertical;}
+.beta-creator .beta-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.beta-creator[data-step='Settings'] .beta-prev,.beta-creator[data-step='Review'] .beta-next,.beta-creator:not([data-step='Review']) .beta-calc{display:none!important;}
+.beta-creator .beta-save{margin-left:auto;}
+.beta-creator .beta-next,.beta-creator .beta-save{border-color:#b99b60;}
+.beta-creator fieldset>label{align-items:flex-start;flex-direction:column;}
+.beta-creator fieldset>label select{width:100%;}
+.beta-creator fieldset>label:has(input[type=radio]){flex-direction:row;}
