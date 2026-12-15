@@ -56,3 +56,6 @@
 .beta-creator fieldset>label{align-items:flex-start;flex-direction:column;}
 .beta-creator fieldset>label select{width:100%;}
 .beta-creator fieldset>label:has(input[type=radio]){flex-direction:row;}
+
+/* Campaign landing and scoped navigation */
+main .campaign-back{align-self:flex-start;flex:none;margin:4px 0;padding:7px 12px;color:var(--accent)}main .campaign-area-title{font-size:clamp(18px,2.5vw,26px);margin:0 0 4px;color:var(--accent)}main .workspace-nav[data-area]{display:flex!important;flex:none;flex-wrap:wrap;gap:6px;justify-content:flex-start;position:static;grid-template-columns:none}main .workspace-nav[data-area] button{flex:0 1 auto;min-width:0;max-width:100%;padding:9px 14px}main .workspace-nav[data-area][hidden],main .workspace-nav[data-area] button[hidden]{display:none!important}main .workspace-nav[data-area=prep] [data-mode=session]{display:none!important}main .campaign-overview{gap:14px}main .campaign-overview .overview-tiles{margin-top:0}main .campaign-overview .campaign-hero{min-height:clamp(100px,22dvh,200px)!important}main .campaign-overview .overview-summary{margin:0} @media(max-width:650px){main .workspace-nav[data-area] button{font-size:12px!important}main .campaign-back{font-size:12px}}
