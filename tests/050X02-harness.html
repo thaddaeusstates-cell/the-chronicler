@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../rules-lab.css"><div id="lab"></div><div id="profile"></div>
+<script src="../cml.js"></script><script src="../sheet-rules.js"></script><script src="../gameplay-lab.js"></script><script src="../rules-lab.js"></script><script src="../session-profile.js"></script>
+<script>
+ChroniclerRulesLab.open({root:document.getElementById('lab'),valid:()=>true,api:async()=>({success:true,items:[]})});
+const fixture={success:true,status:'manual_session_profile',source_revision:1,profile_revision:1,current_hp:10,temporary_hp:0,snapshot:{maximum_hp_preview:10,resources:{second_wind:{max:2,recovery:'long_rest'}},combat:{armor:{armor_class:16},weapon:{weapon_key:'weapon-longsword',attack_bonus:5,damage_text:'1d8',damage_modifier:3}},abilities:{str:{score:16,saving_throw:5}},skills_preview:{athletics:{modifier:5}},inventory:[],spells:[],features:[]},balances:{second_wind:2}};
+const api=async(path,method,args)=>{if(path.includes('session_profile')){if(args.p_action==='set_counters'){if(args.p_profile_revision!==fixture.profile_revision)throw Error('Revision mismatch');if(args.p_changes.balances)Object.assign(fixture.balances,args.p_changes.balances);if(args.p_changes.current_hp!==undefined)fixture.current_hp=args.p_changes.current_hp;if(args.p_changes.temporary_hp!==undefined)fixture.temporary_hp=args.p_changes.temporary_hp;fixture.profile_revision++;}return fixture;}throw Error('Unmocked RPC')};
+ChroniclerSessionProfile.open({root:document.getElementById('profile'),api,valid:()=>true,row:{id:'test',name:'Fighter'},back:()=>{},edit:()=>{}});
+</script>
