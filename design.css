@@ -123,3 +123,52 @@ main .campaign-back{align-self:flex-start;flex:none;margin:4px 0;padding:7px 12p
 .ph-module details select,.ph-module details input[type=number]{max-width:100%;display:block}
 .ph-session-reminders{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
 .ph-session-reminders span{border:1px solid var(--line,#888);border-radius:5px;padding:.25rem .55rem}
+/* 050X.05A: preserve E.4.3 visual design; modestly increase desktop working area
+   and group each origin's own benefits directly after its selector. */
+.integrated-wizard .creator-body>section{max-width:1060px;padding:clamp(18px,3vw,34px);gap:18px}
+.integrated-wizard .creator-body>section[data-page="Class"]{max-width:1120px}
+.integrated-wizard .creator-body>section[data-page="Spells & abilities"],.integrated-wizard .creator-body>section[data-page="Equipment"]{max-width:1240px}
+.integrated-wizard .creator-body select{min-height:42px;padding:8px 12px;line-height:1.35}
+.integrated-wizard .creator-body label{margin:5px 0;gap:8px}
+.integrated-wizard .creator-body .cw-level-track{max-width:none;width:100%;box-sizing:border-box;padding:0;gap:10px}
+.integrated-wizard .cw-level-card{padding:18px 20px;gap:11px}
+.integrated-wizard .cw-origin-card{display:grid;gap:12px;padding:18px 20px;border:1px solid var(--line,#454b50);border-radius:12px;background:var(--panel,#20272e);min-width:0}
+.integrated-wizard .cw-origin-card[hidden]{display:none!important}
+.cw-origin-heading{display:grid;gap:5px}
+.cw-origin-heading h4{font-size:1.15rem;color:var(--accent);margin:0}
+.cw-origin-card p,.cw-origin-card li{line-height:1.5;margin:0;overflow-wrap:anywhere}
+.cw-origin-benefits{list-style:none;display:grid;gap:10px;margin:0;padding:0}
+.cw-origin-benefits li{display:grid;grid-template-columns:minmax(124px,0.42fr) minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line,#454b50)}
+.cw-origin-benefits li strong{color:var(--accent);font-size:.9em}
+.cw-origin-source{opacity:.8}
+.cw-origin-card details{padding:10px 12px}
+.cw-choice-grid{gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.cw-choice-grid article{padding:15px;gap:10px}
+@media(max-width:650px){.integrated-wizard .creator-body>section{padding:14px 8px}.integrated-wizard .cw-origin-card{padding:14px}.cw-origin-benefits li{grid-template-columns:1fr;gap:3px}.integrated-wizard .cw-level-card{padding:14px 12px}.cw-choice-grid{grid-template-columns:1fr}}
+/* Deliberate destructive action; remains subordinate to Open Character Hub. */
+.ch-delete-character{color:#e3a5a0!important;border-color:#764f50!important;font-size:.9rem}
+.ch-delete-confirmation{max-width:650px;margin:24px auto;padding:24px;display:grid;gap:12px}
+.ch-delete-confirmation label{display:grid;gap:8px}
+.ch-delete-permanent{background:#723e43!important;color:#fff!important}
+.ch-delete-permanent:disabled{opacity:.45}
+/* Compact creator identity: library, portrait trigger, name. Menu actions stay inside the dialog. */
+.integrated-wizard>header{min-height:0;display:flex;flex-wrap:nowrap;gap:14px;align-items:center}
+.integrated-wizard>header h2{flex:1;min-width:0;margin:0;overflow-wrap:anywhere;font-size:clamp(1.15rem,2.8vw,1.7rem);line-height:1.2}
+.integrated-wizard>header>button{flex:none;margin:0}
+.integrated-wizard>header .cw-portrait-editor{display:block;flex:none;max-width:none}
+.cw-portrait-button{padding:0!important;margin:0!important;background:transparent!important;border:0!important;display:block;position:relative;line-height:0}
+.cw-portrait-button .cw-portrait{width:60px;height:60px;box-sizing:border-box}
+.cw-portrait-button:hover .cw-portrait,.cw-portrait-button:focus-visible .cw-portrait{outline:2px solid var(--accent);outline-offset:3px}
+.cw-portrait-tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.cw-portrait-feedback[hidden],.cw-portrait-tools button[hidden]{display:none!important}
+.cw-portrait-feedback{color:#efbcae}
+@media(max-width:480px){.integrated-wizard>header{gap:9px}.cw-portrait-button .cw-portrait{width:44px;height:44px}.integrated-wizard>header>button{padding:8px}}
+/* Character images from the approved campaign copy / account-owned character. */
+.combat-head{display:flex;align-items:center;text-align:left;gap:10px}
+.cw-combat-portrait{width:36px;height:36px;border-radius:50%;font-size:16px;flex:none}
+.ct-token-dialog{width:min(550px,94vw);max-height:85vh;overflow:auto}
+.ct-token-choice{display:flex;align-items:center;gap:10px;text-align:left;width:100%;margin:5px 0}
+.ct-token-note{display:block;overflow-wrap:anywhere}
+.ct-token-note[hidden],.ct-visual-status[hidden]{display:none!important}
+.ct-visual-controls{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#battleGrid img.ct-battle-token{display:block;width:100%;height:100%;object-fit:cover}
