@@ -68,3 +68,14 @@ main .campaign-back{align-self:flex-start;flex:none;margin:4px 0;padding:7px 12p
 
 .joined-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}.joined-card{padding:12px;gap:3px}.joined-card[role=button]{cursor:pointer}.joined-card[role=button]:hover,.joined-card[role=button]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .integrated-builder{max-width:900px;margin:auto;display:grid;gap:1rem}.integrated-builder form,.integrated-builder details{display:grid;gap:.8rem;border:1px solid var(--border,#555);padding:1rem;border-radius:12px}.integrated-builder label{display:flex;flex-direction:column;gap:.3rem}.integrated-builder input,.integrated-builder select,.integrated-builder textarea{width:100%;box-sizing:border-box}.integrated-builder pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:30rem;overflow:auto;font-family:inherit}.integrated-builder .ib-scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:.5rem}.integrated-builder article{border-bottom:1px solid var(--border,#555);padding:.5rem}.integrated-builder summary{cursor:pointer}.integrated-builder small{overflow-wrap:anywhere}
+/* 050X.04 — actions are the primary combat workspace. */
+.pa-turn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pa-ready,.pa-used{padding:6px 9px;border-radius:8px;border:1px solid #ffffff25;font-size:.85rem}
+.pa-ready{color:#d6b476}.pa-used{opacity:.55}
+.pa-list{display:grid;gap:6px;max-height:min(64vh,650px);overflow:auto}
+.pa-list details{border:1px solid #ffffff25;border-radius:9px;padding:9px;background:var(--bg)}
+.pa-list summary{cursor:pointer;font-weight:650}.pa-list p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+.pa-list label,.ph-module>details label{display:flex;align-items:center;gap:8px;margin:6px 0}
+.pa-list input[type=checkbox],.ph-module>details input[type=checkbox]{width:auto}
+.ph-module:has(.pa-list){grid-column:span 2;min-width:0}
+@media(max-width:780px){.ph-module:has(.pa-list){grid-column:span 1}}
