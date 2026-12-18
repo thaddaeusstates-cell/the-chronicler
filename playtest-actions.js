@@ -26,7 +26,7 @@ function command(r,item,slot='none',note='',ack=false){
  if(s.used[a.timing])throw Error(title(a.timing)+' already used. Additional actions from features must be resolved manually.');
  if(!ack)throw Error('Confirm the trigger, target and other rule requirements at the table.');
  const def=r.custom_data?.integrated_050x03||{},l=r.progression?.level||1;
- if(a.classes&&(!a.classes.includes(def.cls)||l<(a.min_level||1)))throw Error('Class or level does not qualify.');
+ const tracks=Array.isArray(def.classes)&&def.classes.length?def.classes:[{cls:def.cls,level:l}];if(a.classes&&!tracks.some(t=>a.classes.includes(t.cls)&&(!item.class_key||item.class_key===t.cls)&&t.level>=(a.min_level||1)))throw Error('Class or class level does not qualify.');
  if(a.capacity&&(!s.configured.includes(item.key)||(r.abilities||[]).filter(x=>s.configured.includes(x.key)).reduce((total,x)=>total+(x.action?.capacity||0),0)>(r.custom_data?.integrated_050x04?.runeCapacity??0)))throw Error('Confirm this Schematic is configured first.');
  const cost={...(a.costs||{})};if(a.reserve)cost.channeling_reserve=a.reserve;
  if(a.kind==='spell'){

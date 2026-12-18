@@ -1,0 +1,21 @@
+# Chronicler v4.5.5E.4.2 — 050X.04B
+Base: v4.5.5E.4.1. Frontend-only update. Existing catalog gate reported by user: 990 originals, 109 spell descriptors, 26 ability descriptors, 11 conflicts, 1 member, RLS enabled, anonymous read false. No migration was executed or is required by this release.
+
+## Class-based creation
+- Settings no longer contains Starting level. Class page has a class-level selector, subclass, small + Multiclass button, additional class cards only on request, and combined character level. No duplicate classes, total capped at 20. Character identity shows class allocations.
+- Persist ordered class tracks in existing character_library.custom_data.integrated_050x03.classes, preserving cls/sub for legacy primary class and level for total. Legacy single-class saves read as one track. Saved character can add another class; existing primary class locked as before. Class features, resource maxima, class-specific known/prepared limits, subclass thresholds and ability minimum class levels derive from each class's individual level. Action eligibility respects saved class assignment. Spell selection offers a Learn through class selector for multiclass characters.
+- Total determines proficiency. First class grants maximum first hit die; additional levels/classes grant fixed average HP, with Constitution modifier applied per level. Saves from starting class. Hit dice breakdown shown in Review and saved in existing custom_data.
+- Shared conventional spell slot table derives from full-caster levels and edition-specific half-caster rounding (2014 floor, 2024 ceiling); single Spellcasting class uses its own table; Pact Magic remains separate. Runeforger, Conduit and Harbinger add no conventional caster levels. Original multiclass prerequisites verified in preserved sourcebook sections 13/13/15: INT 13, CON 13 and STR or DEX 13, WIS 13 respectively. SRD prerequisites enforced for all participating SRD classes.
+- Existing resource expenditure is carried across edits. Overlapping named pools conservatively use the larger maximum and manual recovery rather than duplicate pools. Their exact shared-resource rules, class-specific proficiency grants, nested choices, subclass-granted casting, overlapping features, ASIs and automatic character legality are not completely implemented. Multiclass combinations remain personal experimental drafts. Manual 2014 spell records are not class-assigned automation. No new authoritative combat or campaign syncing.
+
+## Character tokens
+- Persistent picture plate opens a token picker on every wizard step. 38 original starter assets: 15 class emblems, 11 SRD species archetypes, 12 Original species symbols. Artwork is provisional graphical tokens, not approved final species illustrations; Original labels follow currently imported catalog (not resolution of naming conflicts). No external requests or third-party art.
+- Choose preset or Upload your own picture. Existing private JPEG/PNG/WebP upload pipeline and remove option intact. A chosen token uses the same bounded thumbnail field, appears in hub and library; no storage migration or full-resolution upload. Generator included at tests/generate-starter-tokens.py.
+
+## Install and acceptance
+Deploy contents over E.4.1 with normal backup and reload. Cache version 4570. No SQL.
+1. New character → Settings has no level. Class → Fighter 2, + Multiclass → Wizard 1. Total 3, no duplicate classes, attempts to exceed 20 rejected. Assign STR or DEX 13 and INT 13, choose cantrip on Wizard, save and reopen; class split and spell ownership remain.
+2. Try Runeforger 3 / Fighter 2 (appropriate prerequisites and subclass); verify charges use Runeforger 3 not total 5. Compare hub proficiency against total. Existing single-class save with spent resources retains them.
+3. Click portrait from several steps; choose Classes, Species or Original species token, save/reopen, then replace with own picture.
+
+Tests: seven Node regression suites, including 540 original single-class progression cases, multiclass calculations and mocked wizard flow, persisted classes/portrait/action assignment, validator bounds and prerequisite tests. No real browser or live Supabase write verified here.
