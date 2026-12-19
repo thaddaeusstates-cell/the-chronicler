@@ -373,3 +373,22 @@ main .campaign-back{align-self:flex-start;flex:none;margin:4px 0;padding:7px 12p
 @media(max-width:620px){.ch-player .ph-vitals>.ph-stat{width:44px;height:44px}.ch-player .ph-vitals>.ph-stat strong{font-size:17px}.ch-player .ph-vitals>.ph-stat small{font-size:9px}.ch-player .ph-vitals>.ph-hp-button{height:48px;min-height:48px;max-width:110px}.ch-player .ph-vitals{gap:4px}.ch-player .ph-header .cw-portrait{width:40px;height:40px}.ph-class-badge{height:26px;width:26px;right:-10px;bottom:-7px}}
 .ph-module[data-module="Attacks"]>.pa-action-row{padding:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;margin:0}
 @media(min-width:900px){.ch-player .ph-grid[data-view="Combat"]{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}}
+
+/* 050X.05H – one combat workspace, compact equipment and condition controls */
+.ch-player .ph-grid[data-view="Combat"]>.ph-module[data-module="Actions"],.ph-layout-controls{grid-column:1/-1}
+.ph-layout-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ph-conditions-button{min-height:44px;align-self:stretch;border-color:var(--accent)}
+.ph-loadout{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:14px}
+.ph-equip-check{display:flex;gap:8px;align-items:center;padding:6px 0}
+.ph-equip-check input{width:auto;min-width:20px}
+.ph-recovery:empty{display:none}
+.ph-recovery{padding:8px;border:1px solid var(--line);border-radius:8px}
+.pa-weapon-options{padding:8px 0 12px;border-top:1px solid var(--line)}
+.pa-sources{margin-top:5px}
+.pa-class-stats{margin:6px 0}
+.cw-crop-box{padding:12px 0}
+.cw-crop-box[hidden]{display:none!important}
+.cw-crop-preview{width:min(100%,320px);height:auto;aspect-ratio:1;display:block;margin:0 auto;border:2px solid var(--accent);border-radius:12px;touch-action:none;cursor:grab}
+.cw-crop-controls{display:grid;gap:8px;max-width:460px;margin:12px auto}
+.cw-crop-controls label{display:grid;gap:3px}
+.cw-crop-controls input[type=range]{width:100%;min-height:30px}

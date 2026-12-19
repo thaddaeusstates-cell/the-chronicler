@@ -13,7 +13,7 @@ async function remove({api,row,owner,requests,typed,cleanup=false}){
  return result;
 }
 function clearDevice(storage,owner,id){
- try{storage.removeItem('ch-session-notebook-v1:'+owner+':'+id);storage.removeItem('ch-hub-layout-'+owner+'-'+id);
+ try{storage.removeItem('ch-session-notebook-v1:'+owner+':'+id);storage.removeItem('ch-hub-layout-'+owner+'-'+id);if(window.ChroniclerDraft){storage.removeItem(window.ChroniclerDraft.key(owner,id));storage.removeItem(window.ChroniclerDraft.hubKey(owner,id));}
  const key='ch-access-'+owner,accessed=JSON.parse(storage.getItem(key)||'{}');delete accessed[id];storage.setItem(key,JSON.stringify(accessed));}catch{}
 }
 window.ChroniclerPersonalDelete=Object.freeze({linked,state,remove,clearDevice});
