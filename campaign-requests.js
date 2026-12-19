@@ -4,7 +4,7 @@
 const E=(type,text)=>{const n=document.createElement(type);if(text!==undefined)n.textContent=text;return n};
 function reviewText(snapshot){
  const s=snapshot||{},a=s.attributes||{},h=s.resources?.hit_points,manual=s.custom_data?.campaign_playtest_finalization_v1;
- return {identity:[s.identity_data?.ancestry,s.identity_data?.class,'Level '+(s.progression?.level||'?')].filter(Boolean).join(' · '),scores:['str','dex','con','int','wis','cha'].map(k=>k.toUpperCase()+' '+(a[k]?.score??a[k]??'—')).join(' · '),hp:h? h.current+' / '+h.max+' HP':'HP not recorded',coverage:manual?.coverage==='server_checked_manual_playtest'?'Backend checked · manual DM review required':'Older ready snapshot · mechanics not certified'};
+ return {identity:[s.identity_data?.ancestry,s.identity_data?.class,'Level '+(s.progression?.level||'?')].filter(Boolean).join(' · '),scores:['str','dex','con','int','wis','cha'].map(k=>k.toUpperCase()+' '+(a[k]?.score??a[k]??'—')).join(' · '),hp:h? h.current+' / '+h.max+' HP':'HP not recorded',coverage:manual?.coverage==='server_checked_manual_playtest'?'Backend checked · manual DM review required':'Uncertified snapshot · DM review required'};
 }
 function open({campaign,valid,api}){
  if(!campaign||!valid())return;

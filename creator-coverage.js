@@ -54,11 +54,11 @@ function render(container,data,kind){
  if(data.skills?.length)item('Skill proficiencies',data.skills.map(pretty).join(' · '));
  item('Tool proficiency',data.tool);item('Languages',data.languages);item(kind==='background'&&data.source?.includes('5.1')?'Background feature':'Origin feat',data.feat);
  if(data.featSummary)item('Benefit',data.featSummary);
- for(const t of data.traits||[])item('Trait',t);
+ for(const [i,t] of (data.traits||[]).entries()){const at=t.indexOf(':');const title=i===0?'Basic attributes':at>0&&at<65?t.slice(0,at):t.split(';')[0].split(' · ')[0];const detail=E('details');detail.className='cw-trait';detail.append(E('summary',title),E('p',i!==0&&at>0&&at<65?t.slice(at+1).trim():t));const n=E('li');n.append(detail);list.append(n);}
  if(list.children.length)container.append(list);
- if(data.equipment){const detail=E('details');detail.append(E('summary','Starting equipment'),E('p',data.equipment),...(data.alternative?[E('p','Alternative: '+data.alternative+'.')]:[]));container.append(detail);}
+
  if(kind==='background'&&data.status==='partial')container.append(E('small','Additional source-backed background benefits require the latest creator metadata.'));
- if(kind==='background')container.append(E('small','Reference preview. Confirm unimplemented origin benefits and starting equipment with your DM; skill training is recorded separately.'));
+
  const src=E('small',data.source+(data.pages?.length?' · pp. '+data.pages.join(', '):''));src.className='cw-origin-source';container.append(src);
 }
 window.ChroniclerCreatorCoverage=Object.freeze({model,render,displayName});

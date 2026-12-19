@@ -243,3 +243,57 @@ main .campaign-back{align-self:flex-start;flex:none;margin:4px 0;padding:7px 12p
 .ch-request-card button{margin-right:6px}
 .ch-request-card details{margin:7px 0}
 @media(max-width:700px){.ch-library-head{grid-template-columns:minmax(0,1fr) auto;gap:10px}.ch-library-head input{grid-column:1/-1;grid-row:2}.ch-library-delete{grid-column:2;grid-row:1}.ch-library-title .ch-title-actions{gap:6px}.ch-title-actions .ch-library-create{font-size:11px}.ch-title-actions small{font-size:11px}.ph-quick{overflow-x:auto;flex-wrap:nowrap}.ph-quick button{white-space:nowrap}}
+
+/* 050X.05E: compact, source-contextual creator and differentiated Player Hub. */
+.integrated-wizard .creator-body{align-content:start;justify-items:center;scroll-padding-top:12px}
+.integrated-wizard .creator-body>section{align-content:start;grid-auto-rows:max-content;gap:10px;padding:18px clamp(12px,2vw,24px)}
+.integrated-wizard .creator-body h3,.integrated-wizard .creator-body h4,.integrated-wizard .creator-body p{margin:0;line-height:1.45}
+.integrated-wizard .creator-body label{margin:0;gap:4px;align-content:start}
+.integrated-wizard .creator-body select{min-height:34px;padding:4px 9px}
+.integrated-wizard .creator-body input:not([type=checkbox]){min-height:34px}
+.integrated-wizard .creator-body>section>section{margin:0}
+.integrated-wizard .cw-level-track{display:grid;gap:6px;margin:4px 0}
+.cw-class-identity{display:flex;gap:12px;align-items:center;padding:8px 0}
+.cw-class-identity .cw-portrait{flex:none;width:54px;height:54px}
+.integrated-wizard .cw-level-card{display:block;padding:0 10px;margin:0;border-left:3px solid var(--accent);background:var(--panel);border-radius:5px}
+.cw-level-card>summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px 0;list-style:none;font-weight:650}
+.cw-level-card>summary::before,.cw-compact-choice>summary::before{content:'›';color:var(--accent);font-size:1.2em}
+.cw-level-card[open]>summary::before,.cw-compact-choice[open]>summary::before{transform:rotate(90deg)}
+.cw-choice-needed{margin-left:auto;font-size:.8rem;color:#ffcf85;border:1px solid #a27642;border-radius:99px;padding:2px 8px}
+.cw-level-card[open]>:not(summary){margin:5px 0 10px}
+.cw-level-card[open]>label{padding:4px 0}
+.cw-entitlement{display:grid;align-content:start;gap:8px;border-top:1px solid var(--line);padding:12px 0;margin:0}
+.cw-origin-benefits li:has(.cw-trait){display:block;padding:5px 0}
+.cw-trait>summary{font-weight:600;cursor:pointer;color:var(--accent)}
+.cw-trait>p{padding:6px 0 4px 16px}
+.cw-origin-card{gap:8px;padding:14px}
+.cw-origin-benefits li{padding:7px 0}
+.cw-choice-grid{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px;align-items:start}
+.cw-compact-choice{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 9px}
+.cw-compact-choice>summary{display:grid;grid-template-columns:12px minmax(0,1fr);gap:3px 6px;padding:9px 0;cursor:pointer;list-style:none}
+.cw-compact-choice>summary>*{grid-column:2}.cw-compact-choice>summary::before{grid-column:1;grid-row:1}
+.cw-compact-choice>summary small{color:var(--muted,#a7b1bc);font-size:.81rem;line-height:1.35}
+.cw-compact-choice[open]>:not(summary){margin:6px 0 10px}
+.cw-compact-choice[open]{border-color:var(--accent)}
+.cw-feedback-row:empty{display:none}
+.ph-header .ph-menu-toggle{font-size:1.35rem;min-width:42px;border-radius:50%;flex:none}
+.ph-menu{position:absolute;z-index:15;left:14px;top:75px;width:min(300px,calc(100% - 28px));display:grid;gap:7px;padding:16px;background:var(--panel,#20272e);border:1px solid var(--accent);border-radius:10px;box-shadow:0 12px 40px #0008}
+.ph-menu[hidden]{display:none}
+.ph-menu h3{margin:0 0 6px;color:var(--accent)}
+.ph-menu button{text-align:left;border-color:transparent;background:transparent}
+.ph-menu button:hover{background:var(--bg)}
+.ph-vitals{gap:8px;align-items:center}
+.ph-vitals>div{border:0;background:transparent;border-radius:0;border-left:1px solid var(--line);min-height:68px;padding:8px}
+.ph-vitals>div strong{width:54px;height:54px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--accent);background:var(--panel);font-size:1.35rem}
+.ph-vitals>div:nth-child(2) strong{border-radius:8px 8px 24px 24px;color:#d7dbf2;border-color:#8993c2}
+.ph-vitals>div:nth-child(3) strong{border-color:#67bfc8;color:#8dd9dc}
+.ph-vitals>div:nth-child(5) strong{border-color:#92a989;color:#aed3a2}
+.ph-vitals>.ph-hp-button{border-radius:16px 8px 8px 16px;background:var(--panel);border-color:#668d78}
+.ph-vitals meter{accent-color:#67ba86}
+.ph-module{border-radius:5px 12px 12px 5px;border-left:3px solid var(--accent)}
+.ph-module[data-module="Attacks"],.ph-module[data-module="Actions"]{border-left-color:#dba36c}
+.ph-module[data-module="Resources"],.ph-module[data-module="Magic"]{border-left-color:#7da8c4}
+.ph-module[data-module="Defenses"]{border-left-color:#8db394}
+.ph-module[data-module="Skills"],.ph-module[data-module="Senses"]{border-left-color:#a4a1d0}
+.ch-use-campaign{max-width:640px;display:grid;gap:10px;margin:20px auto;padding:18px}
+@media(max-width:650px){.integrated-wizard .creator-body>section{padding:12px 7px}.cw-choice-grid{grid-template-columns:1fr}.ph-vitals>div strong{width:40px;height:40px;font-size:1.1rem}.ph-menu{top:65px}.ph-vitals>div{min-height:54px;padding:4px}}
