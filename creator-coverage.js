@@ -45,16 +45,16 @@ function model(kind,edition,key,record){
  const s=(edition==='2014'?species14:species24)[key];return s?{title:key,...s,source:edition==='2014'?'SRD 5.1 pp. 3–7':'SRD 5.2.1 pp. 84–87',status:'reference'}:null;
 }
 function render(container,data,kind){
- container.replaceChildren();container.hidden=!data;if(!data)return;
+ container.replaceChildren();container._choiceSections={};container.hidden=!data;if(!data)return;
  container.className='cw-origin-card';const top=E('div');top.className='cw-origin-heading';top.append(E('small',kind==='species'?'Species traits':'Background benefits'),E('h4',data.title));container.append(top);
  if(data.summary)container.append(E('p',data.summary));
  const list=E('ul');list.className='cw-origin-benefits';
- const item=(label,value)=>{if(!value)return;const n=E('li');n.append(E('strong',label),E('span',value));list.append(n);};
+ const item=(label,value)=>{if(!value)return;const n=E('li');const detail=E('details');detail.className='cw-trait';detail.append(E('summary',label),E('p',value));n.append(detail);container._choiceSections[label]=detail;list.append(n);};
  if(data.abilities?.length)item('Ability scores',data.abilities.map(k=>k.toUpperCase()).join(' · ')+' — +2/+1 or +1/+1/+1');
  if(data.skills?.length)item('Skill proficiencies',data.skills.map(pretty).join(' · '));
  item('Tool proficiency',data.tool);item('Languages',data.languages);item(kind==='background'&&data.source?.includes('5.1')?'Background feature':'Origin feat',data.feat);
- if(data.featSummary)item('Benefit',data.featSummary);
- for(const [i,t] of (data.traits||[]).entries()){const at=t.indexOf(':');const title=i===0?'Basic attributes':at>0&&at<65?t.slice(0,at):t.split(';')[0].split(' · ')[0];const detail=E('details');detail.className='cw-trait';detail.append(E('summary',title),E('p',i!==0&&at>0&&at<65?t.slice(at+1).trim():t));const n=E('li');n.append(detail);list.append(n);}
+ if(data.featSummary){const section=container._choiceSections['Origin feat']||container._choiceSections['Background feature'];if(section)section.append(E('p',data.featSummary));else item('Benefit',data.featSummary);}
+ for(const [i,t] of (data.traits||[]).entries()){const at=t.indexOf(':');const title=i===0?'Basic attributes':at>0&&at<65?t.slice(0,at):t.split(';')[0].split(' · ')[0];const detail=E('details');detail.className='cw-trait';detail.append(E('summary',title),E('p',i!==0&&at>0&&at<65?t.slice(at+1).trim():t));const n=E('li');n.append(detail);container._choiceSections[title]=detail;list.append(n);}
  if(list.children.length)container.append(list);
 
  if(kind==='background'&&data.status==='partial')container.append(E('small','Additional source-backed background benefits require the latest creator metadata.'));
