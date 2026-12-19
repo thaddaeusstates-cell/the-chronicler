@@ -97,7 +97,7 @@ function mount({panel,r,button,save,openCheck,kind}){
   panel.append(E('small','Choose a weapon in inventory or use an unarmed strike. Physical dice first; resolve hits, damage and extra attacks at the table.'));
   if(level(r,'runeforger')){const rune=select(panel,'Combat rune weapon',[['','None'],...owned.filter(x=>x.gear.kind==='weapon'&&(x.gear.group==='simple'||weaponProf(r,x)===true)).map(x=>[x.id,x.name])],s.rune);const b=button('Confirm rune (at rest)',()=>commit({rune:rune.value}));b.disabled=readonly;panel.append(b);}
   for(const item of [null,...owned.filter(x=>x.gear.kind==='weapon')]){
-   const box=E('details');box.append(E('summary',item?.name||'Unarmed strike'));panel.append(box);
+   const box=E('details');box.className='pa-action-row';const sum=E('summary'),labelName=E('span',item?.name||'Unarmed strike'),hit=E('small','—'),damageSummary=E('small','—');labelName.className='pa-action-name';sum.append(labelName,hit,damageSummary);box.append(sum);panel.append(box);
    try{
     const base=item?attack(r,item):unarmed(r);const a=select(box,'Attack ability',base.allowed.map(k=>[k,k.toUpperCase()]),base.ability);
     const prof=item?select(box,'Weapon proficiency',[['','Class baseline / verify'],['yes','Confirmed proficient'],['no','Not proficient']],''):null;
@@ -105,7 +105,7 @@ function mount({panel,r,button,save,openCheck,kind}){
     const output=E('p');const result=()=>item?attack(r,item,{ability:a.value,trained:prof.value===''?undefined:prof.value==='yes',twoHanded:hands?.value==='two'}):unarmed(r,a.value);
     const roll=button('Physical attack roll',()=>{const x=result();if(x.bonus!=null)openCheck(item?.name||'Unarmed strike',x.bonus)});
     const damage=E('input');damage.type='number';damage.min=0;damage.step=1;const label=E('label','Physical damage dice total');label.append(damage);const calc=E('p');const dmg=button('Add damage modifier',()=>{const x=result(),n=Number(damage.value);if(damage.value===''||!Number.isInteger(n)||n<0){calc.textContent='Enter the total on your physical damage dice.';return;}calc.textContent='Damage: '+Math.max(0,n+x.damageMod)+' '+x.type+' (before resistance and modifiers).'});
-    function draw(){const x=result();output.textContent='Attack '+signed(x.bonus)+' · Damage '+x.damage+signed(x.damageMod)+' '+x.type+(x.notes?' · '+x.notes:'')+(x.trained===null?' · Confirm proficiency first.':'');roll.disabled=x.bonus==null;damage.value=x.damage==='1'?'1':'';calc.textContent='';}
+    function draw(){const x=result();hit.textContent='HIT '+signed(x.bonus);damageSummary.textContent=x.damage+signed(x.damageMod)+' '+x.type;output.textContent='Attack '+signed(x.bonus)+' · Damage '+x.damage+signed(x.damageMod)+' '+x.type+(x.notes?' · '+x.notes:'')+(x.trained===null?' · Confirm proficiency first.':'');roll.disabled=x.bonus==null;damage.value=x.damage==='1'?'1':'';calc.textContent='';}
     a.onchange=draw;if(prof)prof.onchange=draw;if(hands)hands.onchange=draw;box.append(output,roll,label,dmg,calc);if(item?.id===s.rune)box.append(E('small','Runic Strike: add 1d4 Force once on your turn on a hit (2d4 at Runeforger 11; table confirmation).'));draw();
    }catch(e){box.append(E('p',e.message));}
   }
