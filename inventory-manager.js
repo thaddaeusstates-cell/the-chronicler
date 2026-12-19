@@ -41,17 +41,20 @@ async function catalog(api,row){
  if(edition==='2024'&&books.includes('originals')){const records=await window.ChroniclerPlaytest.catalog(api);list.push(...records.filter(x=>x.category==='equipment'&&x.review_state!=='conflicting_source'&&x.name_status!=='unresolved_name'));}
  return list.map(x=>({key:x.id,name:x.name,description:x.creator_rule_text||x.rule_text||x.creator_summary||'',summary:x.creator_summary||'',price_cp:x.price_cp??priceCP(x.cost_text||x.price_text||x.cost)}));
 }
-function mount({panel,row,api,save,readonly,personal,templates=[]}){
+function mount({panel,row,api,save,readonly,personal,templates=[],autoSave,uiState={}}){
  const root=E('div');root.className='ph-inventory';panel.append(root);
- let view='owned',records=[],loaded=false,loading=false,query='';const wallet=currency(row);
+ let view=uiState.view||'owned',records=uiState.records||[],loaded=!!uiState.records,loading=false,query=uiState.query||'';const wallet=currency(row),gearAPI=window.ChroniclerSessionReady,loadout=autoSave&&gearAPI?gearAPI.loadout(row):null,ownedGear=loadout?new Map(gearAPI.gearItems(row).map(x=>[x.id,x])):new Map();
+ function money(cp){if(!int(cp,0,MAX))return '';const pieces=[];if(cp>=100)pieces.push(Math.floor(cp/100)+' gp');if(Math.floor(cp%100/10))pieces.push(Math.floor(cp%100/10)+' sp');if(cp%10||!pieces.length)pieces.push(cp%10+' cp');return pieces.join(' ');}
+
  const status=E('small');status.setAttribute('role','status');
  const btn=(name,fn)=>{const x=E('button',name);x.type='button';x.onclick=fn;return x;};
  const input=(box,name,val='',type='text')=>{const l=E('label',name),i=E(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;i.value=val;l.append(i);box.append(l);return i;};
  const commit=op=>{try{if(readonly)return;save(transition(row,op));}catch(e){status.textContent=e.message;}};
  const head=E('div');head.className='ph-wallet';head.append(E('small','Wallet'),E('strong',format(wallet.cp)));
  if(!readonly){const d=E('details');d.append(E('summary','Manage money'));const n=input(d,'Total copper (1 gp = 100 cp)',wallet.cp,'number');d.append(btn('Save funds',()=>commit({kind:'wallet',cp:Number(n.value)})));head.append(d);}root.append(head,status);
- const tabs=E('div');tabs.className='cw-action-filter-group';const stash=btn('Your stash',()=>{view='owned';draw();}),shop=btn('Find equipment',async()=>{view='available';draw();if(!loaded&&!loading){loading=true;status.textContent='Loading equipment…';try{records=await catalog(api,row);loaded=true;status.textContent='';}catch(e){status.textContent=e.message;}finally{loading=false;draw();}}});tabs.append(stash,shop);root.append(tabs);
- const search=E('input');search.type='search';search.placeholder='Search equipment';search.setAttribute('aria-label','Search equipment');search.oninput=()=>{query=search.value.toLowerCase();draw();};root.append(search);
+ async function loadCatalog(){if(loaded||loading)return;loading=true;status.textContent='Loading catalog details…';try{if(!uiState.catalogPromise)uiState.catalogPromise=catalog(api,row);records=await uiState.catalogPromise;uiState.records=records;loaded=true;status.textContent='';}catch(e){delete uiState.catalogPromise;status.textContent='Catalog details unavailable · owned items remain usable.';}finally{loading=false;draw();}}
+ const tabs=E('div');tabs.className='cw-action-filter-group';const stash=btn('Your stash',()=>{view='owned';uiState.view=view;draw();}),shop=btn('Find equipment',()=>{view='available';uiState.view=view;draw();loadCatalog();});tabs.append(stash,shop);root.append(tabs);
+ const search=E('input');search.type='search';search.placeholder='Search equipment';search.setAttribute('aria-label','Search equipment');search.value=query;search.oninput=()=>{query=search.value.toLowerCase();uiState.query=query;draw();};root.append(search);
  const editor=E('div'),list=E('div');list.className='cw-action-list';root.append(editor,list);
  const edit=(base,index=null,buy=false,custom=false)=>{
   editor.replaceChildren();const title=E('h4',index!=null?'Edit item':buy?'Buy equipment':'Add equipment');editor.append(title);
@@ -66,9 +69,22 @@ function mount({panel,row,api,save,readonly,personal,templates=[]}){
   stash.setAttribute('aria-pressed',String(view==='owned'));shop.setAttribute('aria-pressed',String(view==='available'));list.replaceChildren();
   const arr=view==='owned'?(row.inventory||[]).map((x,i)=>({x:typeof x==='string'?{name:x}:x,i})).filter(({i})=>!wallet.cashIndexes.includes(i)):[...records,...templates.map(x=>({...x,homebrew_id:x.id,custom_item:true}))].map(x=>({x}));
   for(const {x,i} of arr.filter(({x})=>(label(x)+' '+(x.description||'')).toLowerCase().includes(query))){
-   const d=E('details');d.className='cw-action-row cw-compact-choice';const s=E('summary'),info=E('span');info.className='cw-action-label';info.append(E('strong',label(x)));if(x.summary)info.append(E('small',x.summary));if(view==='owned'&&x.key){const gear=window.ChroniclerSessionReady?.gearByKey(x.key),loadout=window.ChroniclerSessionReady?.loadout(row);if(gear&&loadout){const equipped=loadout.weapons.includes(x.key)||loadout.armor===x.key||loadout.shield===x.key;info.append(E('small',equipped?'Equipped':'In stash'));}}s.append(E('span','◆'),info,E('small',view==='owned'?'×'+(x.quantity||1):x.custom_item?'Homebrew':x.price_cp!=null?format(x.price_cp):''));d.append(s);if(x.description)d.append(E('p',x.description));if(x.stats_note)d.append(E('p',x.stats_note));if(!readonly){if(view==='owned'){d.append(btn('Edit',()=>edit(x,i,false,!!x.custom_item)),btn('Remove',()=>{if(confirm('Remove '+label(x)+' from your stash?'))commit({kind:'remove',index:i});}));}else d.append(btn('Add',()=>edit(x)),btn('Buy',()=>edit(x,null,true)));}list.append(d);
+   if(view==='owned'){
+    const entry=E('div');entry.className='ph-item-row';const gear=ownedGear.get(x.key),catalogRecord=records.find(y=>y.key===x.key),price=Number.isInteger(catalogRecord?.price_cp)?catalogRecord.price_cp:null;
+    if(gear){
+     const kind=gear.gear.kind,equipped=kind==='weapon'?loadout.weapons.includes(x.key):loadout[kind]===x.key;
+     const lab=E('label'),check=E('input');lab.className='ph-equip-check';check.type='checkbox';check.checked=equipped;check.disabled=!!readonly;check.setAttribute('aria-label',(equipped?'Unequip ':'Equip ')+label(x));lab.append(check,E('span',equipped?'Equipped':'Equip'));entry.append(lab);
+     check.onchange=()=>{const requested=check.checked;check.checked=equipped;if(readonly)return;try{autoSave(gearAPI.equipDelta(row,x.key,requested));}catch(e){status.textContent=e.message;}};
+    }else{const kind=E('small','In stash');kind.className='ph-item-stash';entry.append(kind);}
+    const d=E('details');d.className='ph-item-details';const sum=E('summary'),info=E('div');info.className='ph-item-info';info.append(E('strong',label(x)));const summary=gear?.creator_summary||catalogRecord?.summary||x.stats_note||x.description||'';if(summary)info.append(E('small',String(summary).replace(/\s+/g,' ').slice(0,180)));sum.append(info);d.append(sum);
+    if(x.description)d.append(E('p',x.description));if(x.stats_note)d.append(E('p',x.stats_note));if(catalogRecord?.description&&catalogRecord.description!==x.description)d.append(E('p',catalogRecord.description));if(!gear&&x.key)d.append(E('small','Recorded item. Resolve usage and special effects at the table; no automatic use pool.'));
+    if(!readonly)d.append(btn('Edit',()=>edit(x,i,false,!!x.custom_item)),btn('Remove',()=>{if(confirm('Remove '+label(x)+' from your stash?'))commit({kind:'remove',index:i});}));
+    const qty=E('div');qty.className='ph-item-quantity';qty.append(E('strong','×'+(x.quantity||1)));if(price!=null)qty.append(E('small',money(price)+' each'));entry.append(d,qty);list.append(entry);
+   }else{
+    const d=E('details');d.className='cw-action-row cw-compact-choice';const sum=E('summary'),info=E('span');info.className='cw-action-label';info.append(E('strong',label(x)));if(x.summary)info.append(E('small',x.summary));sum.append(E('span','◆'),info,E('small',x.custom_item?'Homebrew':x.price_cp!=null?money(x.price_cp):''));d.append(sum);if(x.description)d.append(E('p',x.description));if(x.stats_note)d.append(E('p',x.stats_note));if(!readonly)d.append(btn('Add',()=>edit(x)),btn('Buy',()=>edit(x,null,true)));list.append(d);
+   }
   }if(!list.children.length)list.append(E('small',view==='available'&&!loaded?'Load the equipment catalog to browse.':'No matching equipment.'));
- }draw();if(readonly)root.append(E('small','Read-only character.'));
+ }draw();if(view==='available'||(row.inventory||[]).some(x=>x?.key))loadCatalog();if(readonly)root.append(E('small','Read-only character.'));
 }
 window.ChroniclerInventory=Object.freeze({currency,transition,format,catalog,mount,priceCP});
 })();

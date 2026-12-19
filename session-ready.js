@@ -79,6 +79,13 @@ const casting={bard:'cha',cleric:'wis',druid:'wis',paladin:'cha',ranger:'wis',so
 function stats(r){const b=pb(r);return tracks(r).filter(t=>casting[t.cls]&&mod(r,casting[t.cls])!=null&&b!=null&&!(ed(r)==='2014'&&['ranger','paladin'].includes(t.cls)&&t.level<2)).map(t=>({cls:t.cls,ability:casting[t.cls],attack:b+mod(r,casting[t.cls]),dc:8+b+mod(r,casting[t.cls]),kind:['runeforger','conduit','harbinger'].includes(t.cls)?'Ability':'Spell'}));}
 
 function update(r,changes){if(r.status==='archived'||r._campaignReadOnly)throw Error('Character is read-only.');const owned=gearItems(r),next={...loadout(r),...changes};for(const [k,type] of [['armor','armor'],['shield','shield'],['rune','weapon']])if(next[k]!==''&&!owned.some(x=>x.id===next[k]&&x.gear.kind===type))throw Error('Select owned '+type+'.');if(!Array.isArray(next.weapons)||next.weapons.length>200||new Set(next.weapons).size!==next.weapons.length||next.weapons.some(k=>!owned.some(x=>x.id===k&&x.gear.kind==='weapon')))throw Error('Select only owned weapons.');if(typeof next.concentration!=='string'||next.concentration.length>200||!(next.shieldTrained===null||typeof next.shieldTrained==='boolean'))throw Error('Invalid loadout.');return {custom_data:{...r.custom_data,session_ready_050x05:next}};}
+function equipDelta(r,key,equip){
+ const gear=gearItems(r).find(x=>x.id===key);if(!gear||r._campaignReadOnly||r.status==='archived')throw Error('Equipment unavailable or character read-only.');
+ const s=loadout(r),kind=gear.gear.kind;
+ if(kind==='weapon'){const ws=new Set(s.weapons);if(equip)ws.add(key);else ws.delete(key);return {weapons:[...ws]};}
+ if(kind==='armor'||kind==='shield')return {[kind]:equip?key:s[kind]===key?'':s[kind]};
+ throw Error('Item does not support equipment selection.');
+}
 function select(panel,text,options,value){const l=E('label',text),s=E('select');for(const [k,n] of options){const o=E('option',n);o.value=k;s.append(o);}s.value=value;l.append(s);panel.append(l);return s;}
 function mount({panel,r,button,save,autoSave,stage,openCheck,kind,attackKind}){
  if(!ed(r)||!r.custom_data?.integrated_050x03)return false;
@@ -86,16 +93,10 @@ function mount({panel,r,button,save,autoSave,stage,openCheck,kind,attackKind}){
  const commit=changes=>{try{save(update(r,changes))}catch(e){status.textContent=e.message}};
  if(kind==='Loadout'||kind==='Defenses'){
   const a=ac(r);panel.append(E('strong','Equipped gear · AC '+(a.value??'—')));for(const n of a.notes)panel.append(E('small',n));
-  const ar=select(panel,'Worn armor',[['','Unarmored'],...owned.filter(x=>x.gear.kind==='armor').map(x=>[x.id,x.name])],s.armor),
-   sh=select(panel,'Shield',[['','No shield'],...owned.filter(x=>x.gear.kind==='shield').map(x=>[x.id,x.name])],s.shield),
-   st=select(panel,'Shield training',[['','Class baseline'],['yes','Confirmed trained'],['no','Not trained']],s.shieldTrained==null?'':s.shieldTrained?'yes':'no');
   const auto=changes=>autoSave?autoSave(changes):commit(changes);
-  ar.onchange=()=>auto({armor:ar.value});sh.onchange=()=>auto({shield:sh.value});st.onchange=()=>auto({shieldTrained:st.value===''?null:st.value==='yes'});for(const n of [ar,sh,st])n.disabled=readonly;
-  panel.append(E('small','Equipment changes save automatically. Confirm don/doff timing and training at the table.'),E('h4','Equipped weapons'));
-  const selected=new Set(s.weapons),ws=owned.filter(x=>x.gear.kind==='weapon');
-  if(!ws.length)panel.append(E('small','No supported weapons owned. Unarmed strike remains available.'));
-  for(const w of ws){const label=E('label'),c=E('input');c.type='checkbox';c.checked=selected.has(w.id);c.disabled=readonly;label.className='ph-equip-check';label.append(c,E('span',w.name));panel.append(label);c.onchange=()=>{if(c.checked)selected.add(w.id);else selected.delete(w.id);auto({weapons:[...selected]});};}
-  if(level(r,'runeforger')){const rune=select(panel,'Combat rune weapon',[['','None'],...owned.filter(x=>x.gear.kind==='weapon'&&(x.gear.group==='simple'||weaponProf(r,x)===true)).map(x=>[x.id,x.name])],s.rune);rune.disabled=readonly;const b=button('Confirm rune (at rest)',()=>auto({rune:rune.value}));b.disabled=readonly;panel.append(b);}
+  const settings=E('details');settings.className='ph-equipment-rules';settings.append(E('summary','Equipment training and timing'),E('small','Equip and unequip owned gear in the inventory list. Confirm don/doff timing and armor training at the table.'));
+  const st=select(settings,'Shield training',[['','Class baseline'],['yes','Confirmed trained'],['no','Not trained']],s.shieldTrained==null?'':s.shieldTrained?'yes':'no');st.onchange=()=>auto({shieldTrained:st.value===''?null:st.value==='yes'});st.disabled=readonly;panel.append(settings);
+  if(level(r,'runeforger')){const rune=select(settings,'Combat rune weapon',[['','None'],...owned.filter(x=>x.gear.kind==='weapon'&&(x.gear.group==='simple'||weaponProf(r,x)===true)).map(x=>[x.id,x.name])],s.rune);rune.disabled=readonly;const b=button('Confirm rune (at rest)',()=>auto({rune:rune.value}));b.disabled=readonly;settings.append(b);}
   panel.append(status);return true;
  }
  if(kind==='Effects'){
@@ -135,5 +136,5 @@ const autoGrantMap={
 };
 function autoGrants(tracks,records){const grants=[];for(const t of tracks){if(!t.sub?.startsWith('originals:'))continue;for(const [at,...ids] of autoGrantMap[t.sub.slice(10)]||[])if(t.level>=at)for(const id of ids){const key='originals:'+id,r=records.find(r=>r.id===key);if(r&&r.review_state!=='conflicting_source'&&Number.isInteger(r.creator_min_level)&&t.level>=r.creator_min_level)grants.push({id:key,cls:t.cls,sub:t.sub});}}return grants;}
 function schematicAction(r,granted){if(r.category==='omens'&&/^originals:OMN-0(?:0[1-9]|10)$/.test(r.id)&&Number.isInteger(r.creator_min_level)){const i=Number(r.id.slice(-3)),cost=[0,1,1,1,1,2,2,2,3,2,3][i];return {kind:'ability',classes:['harbinger'],min_level:r.creator_min_level,timing:'bonus',costs:{fate:cost},omen:true,source:'Original sourcebook pp. 1524–1526',resolution:'table_manual'};}if(r.category!=='schematics'||!Number.isInteger(r.creator_tier))return r.action;let capacity=r.action?.capacity??r.creator_tier;const sub=granted?.sub;if(sub==='originals:SUB-049'&&r.id==='originals:SCH-012')capacity=Math.max(1,capacity-1);if(sub==='originals:SUB-051'&&r.id==='originals:SCH-025'||sub==='originals:SUB-052'&&r.id==='originals:SCH-024')capacity=Math.max(1,capacity-1);return {kind:'ability',timing:'manual',...r.action,capacity};}
-window.ChroniclerSessionReady=Object.freeze({autoGrants,schematicAction,catalog,gearItems,gearByKey,loadout,equippedWeapons,ac,attack,unarmed,stats,proficiency,update,mount});
+window.ChroniclerSessionReady=Object.freeze({autoGrants,schematicAction,catalog,gearItems,gearByKey,loadout,equippedWeapons,equipDelta,ac,attack,unarmed,stats,proficiency,update,mount});
 })();

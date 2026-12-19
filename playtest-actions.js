@@ -12,8 +12,21 @@ function state(r){const p=r.custom_data?.playtest_050x04;return p?.version===1?{
 function start(r){const s=state(r);if(r.status==='archived'||!supported(r)||s.phase==='own')throw Error('End your current turn before starting another.');s.round++;s.phase='own';s.used={action:false,bonus:false,reaction:false};s.casts=[];return patch(r,s);}
 function end(r){const s=state(r);if(r.status==='archived'||s.phase!=='own')throw Error('Start your turn first.');s.phase='between';s.casts=[];s.omens=(s.omens||[]).filter(x=>x.expires>s.round);return patch(r,s);}
 function patch(r,s,resources){return {custom_data:{...r.custom_data,playtest_050x04:s},...(resources?{resources}:{})};}
-const base=['Attack','Dash','Disengage','Dodge','Help','Hide','Ready','Search'].map(name=>({name,action:{kind:'basic',timing:'action',resolution:'table_manual'}}));
-function basics(r){return [...base,...(r.system_version_id===ed24?['Study','Influence','Utilize']:['Use an Object']).map(name=>({name,action:{kind:'basic',timing:'action'}})),{name:'Opportunity Attack',action:{kind:'basic',timing:'reaction',resolution:'table_manual'}}];}
+const basicDescriptions={
+ Dash:'Gain additional movement equal to your Speed this turn, subject to movement modifiers.',
+ Disengage:'Your movement does not provoke Opportunity Attacks for the rest of this turn.',
+ Dodge:'Until your next turn starts, eligible attacks against you have Disadvantage and Dexterity saves have Advantage. Confirm visibility, Speed and incapacitation restrictions.',
+ Help:'Assist an eligible ally with an ability check or attack. Confirm range, proficiency and the edition-specific benefit at the table.',
+ Hide:'Attempt to hide under the relevant cover, visibility and Stealth rules.',
+ Ready:'Choose a perceivable trigger and an eligible action or movement. Record the Ready action now; the later response uses your Reaction if the trigger occurs. Confirm the trigger and any spell restrictions at the table.',
+ Search:'Make the appropriate check to notice or find something.',
+ Study:'Make an appropriate Intelligence check to recall or examine information.',
+ Influence:'Attempt to influence a creature; the DM determines eligibility, check and outcome.',
+ Utilize:'Use an object or feature that requires the Utilize action; confirm the item-specific rule.',
+ 'Use an Object':'Use an object that requires an action; confirm item-specific rules.'
+};
+const base=['Attack','Dash','Disengage','Dodge','Help','Hide','Ready','Search'].map(name=>({name,description:basicDescriptions[name],action:{kind:'basic',timing:'action',resolution:'table_manual'}}));
+function basics(r){return [...base,...(r.system_version_id===ed24?['Study','Influence','Utilize']:['Use an Object']).map(name=>({name,description:basicDescriptions[name],action:{kind:'basic',timing:'action'}})),{name:'Opportunity Attack',action:{kind:'basic',timing:'reaction',resolution:'table_manual'}}];}
 function timing(t){const a=String(t||'').trim();return /^(BA\b|Bonus Action\b)/i.test(a)?'bonus':/^(R\b|Reaction\b)/i.test(a)?'reaction':/^(A\b|Action\b|1 Action\b)/i.test(a)?'action':'manual';}
 function srdSpell(item){const d=item.data||{};if(!Number.isInteger(d.spell_level)||d.spell_level<0||d.spell_level>9||!Array.isArray(d.class_keys))return null;return {id:'srd2024:'+item.key,legacy_id:item.key,name:item.name,category:'spells',name_status:'srd_registry',pages:[],action:{kind:'spell',spell_level:d.spell_level,classes:d.class_keys.map(x=>x.replace(/^class-/,'').toLowerCase()),timing:timing(d.casting_time_text),casting_time:d.casting_time_text,school:d.school_text||d.school||d.school_key||'',ritual:d.ritual===true||d.is_ritual===true||/ritual/i.test(d.casting_time_text||'')||(Array.isArray(d.tags)&&d.tags.some(x=>String(x).toLowerCase()==='ritual')),concentration:/concentration/i.test(d.duration_line||''),source:'SRD 5.2.1 · '+item.key,resolution:'table_manual'},rule_text:[d.casting_time_text,d.range_text,d.duration_line].filter(Boolean).join(' · '),review_state:'srd_reference'};}
 async function catalog(api){const out=[];for(let i=0;i<12;i++){const r=await api('chronicler_original_catalog_v1?select=record&order=entry_key.asc&limit=100&offset='+i*100);if(!Array.isArray(r))throw Error('Catalog unavailable');out.push(...r.map(x=>x.record));if(r.length<100)break;}if(out.length&&out.length!==990)throw Error('Original catalog incomplete');return out;}
@@ -83,13 +96,13 @@ function sourceFor(item){
  const v=item.manualSpell?'Spells':viewFor(item);
  if(v!=='Actions')return v;
  if(item.action?.kind==='basic')return ['Attack','Opportunity Attack'].includes(item.name)?'Attacks':'Basic actions';
- if(/^core:runeforger:(?:command-construct|deploy-sentinel|modular-companion|restore-construct|direct-sensor|perceive-sensor)$/.test(item.key||''))return 'Schematics';
+ if(/^core:runeforger:(?:command-construct|deploy-sentinel|modular-companion|restore-construct|direct-sensor|perceive-sensor|coordinated-operation|advanced-architecture)$/.test(item.key||''))return 'Schematics';
  if(/^core:conduit:(?:absorption|energy-conversion)$/.test(item.key||''))return 'Manifestations';
  return 'Class features';
 }
 function matches(item,timing,source,query,r){
- const a=item.action||{},text=(String(item.name||item)+' '+(item.name==='Attack'?(window.ChroniclerSessionReady?.equippedWeapons?.(r)||[]).map(x=>x.name).join(' '):'')).toLowerCase();
- return (source==='All abilities'||source===sourceFor(item))&&text.includes(query.toLowerCase())&&(timing==='all'||timing==='limited'&&(a.kind==='spell'&&a.spell_level>0||Object.keys(a.costs||{}).length>0||a.reserve||a.energy)||timing==='other'&&!['action','bonus','reaction'].includes(a.timing)||a.timing===timing);
+ const a=item.action||{},text=(String(item.name||item)+(item.name==='Ready'?' hold action':'')+' '+(item.name==='Attack'?(window.ChroniclerSessionReady?.equippedWeapons?.(r)||[]).map(x=>x.name).join(' '):'')).toLowerCase();
+ return (source==='All abilities'||source===sourceFor(item)||source==='Class features'&&/^core:runeforger:(coordinated-operation|advanced-architecture)$/.test(item.key||''))&&text.includes(query.toLowerCase())&&(timing==='all'||timing==='limited'&&(a.kind==='spell'&&a.spell_level>0||Object.keys(a.costs||{}).length>0||a.reserve||a.energy)||timing==='other'&&!['action','bonus','reaction'].includes(a.timing)||a.timing===timing);
 }
 function unavailable(r,item,s=state(r)){
  const a=item.action||{};
@@ -115,7 +128,15 @@ function mount({panel,r,button,save,view='Actions',uiState={},openCheck}){
  const counters=E('div');counters.className='pa-turn';for(const k of ['action','bonus','reaction']){const n=E('span',title(k)+' · '+(s.used[k]?'Used':'Available'));n.className=s.used[k]?'pa-used':'pa-ready';counters.append(n);}panel.append(counters,out);if((unified&&special.includes('Spells'))||view==='Spells'){const pools=E('div');pools.className='pa-turn';for(const [key,p] of Object.entries(r.resources||{})){if(/^spell_slot_\d+$|^pact_magic$/.test(key)&&Number.isInteger(p?.max))pools.append(E('span',title(key)+' · '+p.current+' / '+p.max));}if(pools.children.length)managed(pools,'Spells');}
  if((view==='Omens'||unified&&special.includes('Omens'))&&(s.omens||[]).length){const box=E('section');box.append(E('h4','Active Omens'));s.omens.forEach((x,i)=>{box.append(E('p',x.name+' · '+x.subject+' · expires end of turn '+x.expires),button('Confirm fulfilled',()=>go(()=>resolveOmen(r,i,true))),button('Dismiss',()=>go(()=>resolveOmen(r,i,false))));});managed(box,'Omens');}
  const items=canonicalItems(r);
- const configured=normalizedAbilities(r).filter(x=>x.action?.capacity);if((view==='Schematics'||unified&&special.includes('Schematics'))&&configured.length){const box=E('details');box.append(E('summary','Configure Schematics · '+configured.filter(x=>s.configured.includes(x.key)).reduce((n,x)=>n+x.action.capacity,0)+' / '+(r.custom_data?.integrated_050x04?.runeCapacity??'—')+' capacity · confirm at rest'));const checks=[];for(const item of configured){const lab=E('label'),inp=E('input');inp.type='checkbox';inp.checked=s.configured.includes(item.key);checks.push([item.key,inp]);lab.append(inp,document.createTextNode(' '+item.name+' · '+item.action.capacity+' capacity'));box.append(lab);}box.append(button('Confirm configuration',()=>go(()=>configure(r,checks.filter(x=>x[1].checked).map(x=>x[0])))));managed(box,'Schematics');}
+ const configured=normalizedAbilities(r).filter(x=>x.action?.capacity);
+ if((view==='Schematics'||unified&&special.includes('Schematics'))&&configured.length){
+  const box=E('details');box.className='pa-configure';box.append(E('summary','Configure Schematics · '+configured.filter(x=>s.configured.includes(x.key)).reduce((n,x)=>n+x.action.capacity,0)+' / '+(r.custom_data?.integrated_050x04?.runeCapacity??'—')+' capacity'));
+  const grid=E('div');grid.className='pa-config-grid';const checks=[],meter=E('small'),readonly=r._campaignReadOnly||r.status==='archived',max=r.custom_data?.integrated_050x04?.runeCapacity;
+  for(const item of configured){const lab=E('label'),inp=E('input');lab.className='pa-config-option';inp.type='checkbox';inp.checked=s.configured.includes(item.key);inp.disabled=readonly;checks.push([item.key,inp,item.action.capacity]);lab.append(inp,E('span',item.name),E('small',String(item.action.capacity)));grid.append(lab);}
+  const confirmConfig=button('Confirm configuration at rest',()=>go(()=>configure(r,checks.filter(x=>x[1].checked).map(x=>x[0]))));function updateCapacity(){const total=checks.filter(x=>x[1].checked).reduce((n,x)=>n+x[2],0);meter.textContent=total+' / '+(max??'—')+' selected'+(Number.isInteger(max)&&total>max?' · Over capacity':'');confirmConfig.disabled=!!readonly||!Number.isInteger(max)||total>max;}
+  for(const [,n] of checks)n.onchange=updateCapacity;updateCapacity();box.append(grid,meter,confirmConfig);managed(box,'Schematics');
+ }
+
  if((view==='Manifestations'||unified&&special.includes('Manifestations'))&&r.resources?.energy_capacity){const box=E('details');box.append(E('summary','Allocate stored Energy types'));const vals={};for(const k of ['physical','elemental','essence']){const lab=E('label',title(k)),i=E('input');i.type='number';i.min=0;i.max=r.resources.energy_capacity.max;i.value=s.energy?.[k]??0;vals[k]=i;lab.append(i);box.append(lab);}box.append(button('Confirm allocation',()=>go(()=>allocate(r,Object.fromEntries(Object.entries(vals).map(([k,i])=>[k,i.valueAsNumber]))))));managed(box,'Manifestations');}
  if((view==='Manifestations'||unified&&special.includes('Manifestations'))&&r.resources?.energy_capacity&&window.ChroniclerIntegrated?.classLevel(r.custom_data?.integrated_050x03,'conduit')){
   const box=E('details');box.append(E('summary','Generate or convert Energy'),E('small','Confirm a genuine unarmed hit; no more than once per turn. Alternative Magic action, absorption, expanded conversion and excess Energy require manual resolution.'));
@@ -128,32 +149,47 @@ function mount({panel,r,button,save,view='Actions',uiState={},openCheck}){
  const sourceButtons=[];
  if(unified){for(const key of allowedSources){const b=button(key,()=>{source=key;uiState.source=key;draw();});sourceButtons.push([key,b]);sources.append(b);}sources.setAttribute('aria-label','Ability source');}
  for(const [key,label] of [['all','All'],['action','Action'],['bonus','Bonus Action'],['reaction','Reaction'],['other','Other'],['limited','Limited use']]){const b=button(label,()=>{filter=key;uiState.timing=key;draw();});fbuttons.push([key,b]);filters.append(b);}filters.setAttribute('aria-label','Action timing');
- const list=E('div');list.className='pa-list';const q=E('input');q.placeholder='Search actions';q.setAttribute('aria-label',q.placeholder);q.value=uiState.query||'';const search=E('div');search.className='pa-search';search.append(q);panel.append(filters);if(unified)panel.append(sources);for(const [node] of management)panel.append(node);panel.append(search,list);
- const priority=i=>i.name==='Attack'?0:sourceFor(i)==='Basic actions'?4:i.action?.referenceOnly?3:i.action?.kind==='basic'?2:1;
+ const list=E('div');list.className='pa-list';const basicRow=E('section');basicRow.className='pa-basic-section';const q=E('input');q.placeholder='Search actions';q.setAttribute('aria-label',q.placeholder);q.value=uiState.query||'';const search=E('div');search.className='pa-search';search.append(q);panel.append(filters);if(unified)panel.append(sources);for(const [node] of management)panel.append(node);panel.append(search,list,basicRow);
  const opened=uiState.opened||(uiState.opened={});
- function draw(){
-  list.replaceChildren();for(const [k,b] of fbuttons)b.setAttribute('aria-pressed',String(k===filter));for(const [k,b] of sourceButtons)b.setAttribute('aria-pressed',String(k===source));for(const [n,v] of management)n.hidden=source!=='All abilities'&&source!==v;
-  const filtered=items.filter(i=>matches(i,filter,source,q.value,r)).sort((a,b)=>priority(a)-priority(b));
-  for(const item of filtered){
-   const a=item.action,box=E('details'),id=item.key||item.name;box.className='pa-action-row';box.open=!!opened[id];box.ontoggle=()=>{opened[id]=!!box.open;};
+ const isConstruct=i=>/^originals:SCH-(012|033|036)$/.test(i.key||'')||/^core:runeforger:(?:command-construct|deploy-sentinel|modular-companion|restore-construct|coordinated-operation|advanced-architecture)$/.test(i.key||'');
+ function unconfigured(i){const a=i.action||{};return !!(a.capacity&&!s.configured.includes(i.key)||a.requiresConfigured&&!a.requiresConfigured.some(k=>s.configured.includes(k)));}
+ function actionRow(item){
+   const a=item.action,box=E('details'),id=item.key||item.name;box.className='pa-action-row';box.dataset.actionKey=id;box.open=Object.hasOwn(opened,id)?!!opened[id]:item.name==='Attack';box.ontoggle=()=>{opened[id]=!!box.open;};
    const row=E('summary'),titleBox=E('span');titleBox.className='pa-action-name';titleBox.append(E('strong',item?.name||String(item)));
    const group=sourceFor(item);if(a?.kind==='spell')titleBox.append(E('small',a.spell_level===0?'Cantrip':'Level '+a.spell_level));else if(item.tier)titleBox.append(E('small','Tier '+item.tier+' · '+(a?.capacity?(s.configured.includes(item.key)?'Configured':'Not configured'):'') ));else if(group!=='Basic actions'&&group!=='Attacks')titleBox.append(E('small',group));
-   const cost=[...Object.entries(a?.costs||{}).map(([k,v])=>v+' '+title(k)),...Object.entries(a?.energy||{}).map(([k,v])=>v+' '+title(k)),...(a?.reserve?[a.reserve+' Reserve']:[])].join(', ');
+   const pools=Object.entries(a?.costs||{}).map(([k,v])=>v+' '+title(k)+(Number.isInteger(r.resources?.[k]?.current)&&Number.isInteger(r.resources?.[k]?.max)?' · '+r.resources[k].current+'/'+r.resources[k].max:''));
+   const cost=[...pools,...Object.entries(a?.energy||{}).map(([k,v])=>v+' '+title(k)),...(a?.reserve?[a.reserve+' Reserve']:[])].join(', ');
    row.append(titleBox,E('small',a?title(a.timing):'Table'),E('small',cost|| (a?.referenceOnly?'Reference':'')));box.append(row);
    if(item.description)box.append(E('p',item.description));if(a?.source)box.append(E('small',a.source));
    if((item.name==='Attack'||item.name==='Opportunity Attack')&&a?.kind==='basic'&&openCheck){const sub=E('div');sub.className='pa-weapon-options';window.ChroniclerSessionReady?.mount({panel:sub,r,button,save,openCheck,kind:'Attacks',attackKind:item.name==='Opportunity Attack'?'opportunity':'attack'});box.append(sub);}
-   if(!a||a.referenceOnly||!['action','bonus','reaction'].includes(a.timing)){box.append(E('small','Reference / table resolution · not automatically recorded or charged.'));list.append(box);continue;}
+   if(!a||a.referenceOnly||!['action','bonus','reaction'].includes(a.timing)){box.append(E('small','Reference / table resolution · not automatically recorded or charged.'));return box;}
    if(a.kind==='spell'&&a.concentration)box.append(E('small','Concentration — track using Effects.'));
    const slot=E('select');if(a.kind==='spell'){for(const k of slots(r,a)){const o=E('option',k==='none'?'No slot (cantrip)':title(k));o.value=k;slot.append(o);}box.append(slot);}
-   const note=E('input');note.placeholder=a.omen?'Designated subject (required)':'Target / physical roll / note (optional)';const label=E('label'),ack=E('input');ack.type='checkbox';label.append(ack,document.createTextNode(' Requirements and trigger confirmed at table'));
-   const record=button(item.name==='Attack'?'Record Attack action once':'Record use',()=>go(()=>command(r,item,a.kind==='spell'?slot.value:'none',note.value,ack.checked)));const reason=unavailable(r,item,s);record.disabled=!!reason;box.append(note,label,record);if(reason)box.append(E('small',reason));if(item.name==='Attack')box.append(E('small','Record the Attack action once; make all permitted physical attacks inside it.'));
-   list.append(box);
-  }
+   const note=E('input');note.placeholder=a.omen?'Designated subject (required)':'Target / physical roll / note (optional)';const label=E('label'),ack=E('input');label.className='pa-confirm';ack.type='checkbox';label.append(ack,document.createTextNode(' Requirements and trigger confirmed at table'));
+   const record=button(item.name==='Attack'?'Record Attack action once':'Record use',()=>go(()=>command(r,item,a.kind==='spell'?slot.value:'none',note.value,ack.checked)));const reason=unavailable(r,item,s);record.disabled=!!reason;const controls=item.name==='Attack'?E('details'):box;if(controls!==box){controls.className='pa-attack-record';controls.append(E('summary','Record Attack action'),E('small','Record once; make all permitted physical attacks inside it.'));box.append(controls);}controls.append(note,label,record);if(reason)controls.append(E('small',reason));
+   return box;
+ }
+ function draw(){
+  list.replaceChildren();basicRow.replaceChildren();for(const [k,b] of fbuttons)b.setAttribute('aria-pressed',String(k===filter));for(const [k,b] of sourceButtons)b.setAttribute('aria-pressed',String(k===source));for(const [n,v] of management)n.hidden=n.className==='pa-configure'?source!=='Schematics':source!=='All abilities'&&source!==v;
+  const filtered=items.filter(i=>matches(i,filter,source,q.value,r)),basic=filtered.filter(i=>sourceFor(i)==='Basic actions'),main=filtered.filter(i=>sourceFor(i)!=='Basic actions');
+  // Keep attacks and usable build-specific options prominent. Configuration-only
+  // or depleted options stay inspectable, but never crowd the default list.
+  const attacks=main.filter(i=>sourceFor(i)==='Attacks'),construct=main.filter(isConstruct),ordinary=main.filter(i=>sourceFor(i)!=='Attacks'&&!isConstruct(i)),ready=[],other=[];
+  for(const item of ordinary){const reason=unavailable(r,item,s);if(unconfigured(item)||item.action?.referenceOnly||!item.action||/Insufficient|No eligible slot|Class or level|Review Rune Capacity/.test(reason))other.push(item);else ready.push(item);}
+  const section=(label,rows,host=list)=>{if(!rows.length)return;const group=E('section');group.className='pa-group';group.append(E('h4',label));for(const item of rows)group.append(actionRow(item));host.append(group);};
+  section('Attacks',attacks);section('Character actions',ready);
+  if(construct.length){const group=E('details');group.className='pa-construct-group';const known=items.filter(i=>/^originals:SCH-(012|033|036)$/.test(i.key||'')),configuredCount=known.filter(i=>s.configured.includes(i.key)).length;const openKey=source==='Schematics'?'schematicsConstructOpen':'constructOpen';group.open=Object.hasOwn(uiState,openKey)?!!uiState[openKey]:source==='Schematics';group.ontoggle=()=>{uiState[openKey]=!!group.open;};group.append(E('summary','Constructs · '+configuredCount+' / '+known.length+' configured'),E('small','Deployment and active status are confirmed at the table. Construct HP and independent turns are not tracked here.'));for(const i of construct.sort((a,b)=>Number(unconfigured(a))-Number(unconfigured(b))||Number(!!a.action?.referenceOnly)-Number(!!b.action?.referenceOnly)))group.append(actionRow(i));list.append(group);}
+  if(other.length){const more=E('details');more.className='pa-more-actions';more.open=source!=='All abilities'||!!q.value||!!uiState.moreOpen;more.ontoggle=()=>{if(source==='All abilities'&&!q.value)uiState.moreOpen=!!more.open;};more.append(E('summary','Other / unavailable options ('+other.length+')'));for(const i of other)more.append(actionRow(i));list.append(more);}
   if(!filtered.length)list.append(E('p','No matching entries. Try another timing or ability source.'));
+  basicRow.hidden=!basic.length;
+  if(basic.length){basicRow.append(E('h4','Basic actions'));const chips=E('div');chips.className='pa-basic-links';const detail=E('div');detail.className='pa-basic-detail';detail.hidden=true;
+   const pairs=[];function openBasic(item){const wasOpen=!detail.hidden&&uiState.basicOpen===item.name;detail.replaceChildren();uiState.basicOpen=wasOpen?'':item.name;detail.hidden=wasOpen;for(const [i,b] of pairs)b.setAttribute('aria-expanded',String(!wasOpen&&i===item));if(wasOpen)return;detail.append(E('strong',item.name+' · Action'),E('p',item.description||'Confirm the rule at the table.'));const reason=unavailable(r,item,s);if(reason)detail.append(E('small',reason));const rec=button('Confirm and record '+item.name,()=>go(()=>command(r,item,'none','Confirmed basic action at table',true)));rec.disabled=!!reason;detail.append(rec);}
+   for(const item of basic){const b=button(item.name,()=>openBasic(item));b.title=item.description||item.name;b.className='pa-basic-link';b.setAttribute('aria-expanded','false');pairs.push([item,b]);chips.append(b);}basicRow.append(chips,detail);const prev=basic.find(i=>i.name===uiState.basicOpen);if(prev){uiState.basicOpen='';openBasic(prev);}
+  }
  }
  q.oninput=()=>{uiState.query=q.value;draw();};draw();
  const manualSpells=(r.spells||[]).filter(x=>!x?.action&&!['feat','origin'].includes(x?.class_key));if((view==='Spells'||unified&&special.includes('Spells'))&&manualSpells.length){const box=E('details');box.append(E('summary','Record a manually listed spell'),E('small','Confirm spell level, casting time and eligibility from the selected edition. The ledger checks available slots, not spell legality.'));const pick=E('select');for(const x of manualSpells){const o=E('option',typeof x==='string'?x:x.name);o.value=o.textContent;pick.append(o);}const lv=E('select');for(let i=0;i<=9;i++){const o=E('option',i?'Level '+i:'Cantrip');o.value=i;lv.append(o);}const ti=E('select');for(const k of ['action','bonus','reaction']){const o=E('option',title(k));o.value=k;ti.append(o);}const sl=E('select'),ack=E('input');ack.type='checkbox';const l=E('label');l.append(ack,document.createTextNode(' Spell legality, trigger and requirements confirmed at table'));function fill(){sl.replaceChildren();for(const k of slots(r,{spell_level:Number(lv.value)})){const o=E('option',k==='none'?'No slot (cantrip)':title(k));o.value=k;sl.append(o);}}lv.onchange=fill;fill();box.append(pick,lv,ti,sl,l,button('Record manual spell use',()=>go(()=>command(r,{name:pick.value,action:{kind:'spell',spell_level:Number(lv.value),timing:ti.value}},sl.value,'Manually confirmed spell metadata',ack.checked))));managed(box,'Spells');box.hidden=source!=='All abilities'&&source!=='Spells';}
- const log=E('details');log.append(E('summary','Recent actions ('+s.log.length+')'));for(const x of s.log)log.append(E('p',x.name+(x.note?' — '+x.note:'')));panel.append(log);return true;
+ const log=E('details');log.append(E('summary','Recent actions ('+s.log.length+')'));for(const x of s.log)log.append(E('p',x.name+(x.note?' — '+x.note:'')));panel.append(log,basicRow);return true;
 }
 window.ChroniclerPlaytest=Object.freeze({state,start,end,command,conduitChange,resolveOmen,configure,allocate,rest,slots,basics,srdSpell,catalog,srdCatalog,mount,timing,views,viewFor,canonicalItems,sourceFor,matches,unavailable,normalizedAbilities});
 })();
