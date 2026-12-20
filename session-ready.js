@@ -97,15 +97,15 @@ function equipDelta(r,key,equip){
  throw Error('Item does not support equipment selection.');
 }
 function select(panel,text,options,value){const l=E('label',text),s=E('select');for(const [k,n] of options){const o=E('option',n);o.value=k;s.append(o);}s.value=value;l.append(s);panel.append(l);return s;}
-function mount({panel,r,button,save,autoSave,stage,openCheck,openRoll,kind,attackKind,compact=false}){
+function mount({panel,r,button,save,autoSave,stage,openCheck,openRoll,kind,attackKind,compact=false,hideSettings=false}){
  if(!ed(r)||!r.custom_data?.integrated_050x03)return false;
  const readonly=r.status==='archived'||r._campaignReadOnly,s=loadout(r),owned=gearItems(r),status=E('p');status.setAttribute('role','status');
  const commit=changes=>{try{save(update(r,changes))}catch(e){status.textContent=e.message}};
  if(kind==='Loadout'||kind==='Defenses'){
   const a=ac(r);panel.append(E('strong','Equipped gear · AC '+(a.value??'—')));for(const n of a.notes)panel.append(E('small',n));
   const auto=changes=>autoSave?autoSave(changes):commit(changes);
-  const settings=E('details');settings.className='ph-equipment-rules';settings.append(E('summary','Equipment training and timing'),E('small','Equip and unequip owned gear in the inventory list. Confirm don/doff timing and armor training at the table.'));
-  const training=shieldTraining(r);settings.append(E('small','Shield training: '+(training===true?'Trained · +2 AC when equipped':training===false?'Not trained · '+(ed(r)==='2014'?'edition restrictions apply':'no AC bonus'):'Unconfirmed · review class or other grants')));const st=select(settings,'Shield training',[['','Class baseline'],['yes','Confirmed trained'],['no','Not trained']],s.shieldTrained==null?'':s.shieldTrained?'yes':'no');st.onchange=()=>auto({shieldTrained:st.value===''?null:st.value==='yes'});st.disabled=readonly;panel.append(settings);
+  const settings=E('details');settings.className='ph-equipment-rules';settings.append(E('summary','Training overrides & runes'));
+  const training=shieldTraining(r);settings.append(E('small','Shield training: '+(training===true?'Trained · +2 AC when equipped':training===false?'Not trained · '+(ed(r)==='2014'?'edition restrictions apply':'no AC bonus'):'Unconfirmed · review class or other grants')));const st=select(settings,'Shield training',[['','Class baseline'],['yes','Confirmed trained'],['no','Not trained']],s.shieldTrained==null?'':s.shieldTrained?'yes':'no');st.onchange=()=>auto({shieldTrained:st.value===''?null:st.value==='yes'});st.disabled=readonly;if(!hideSettings)panel.append(settings);
   if(level(r,'runeforger')){const rune=select(settings,'Combat rune weapon',[['','None'],...owned.filter(x=>x.gear.kind==='weapon'&&(x.gear.group==='simple'||weaponProf(r,x)===true)).map(x=>[x.id,x.name])],s.rune);rune.disabled=readonly;const b=button('Confirm rune (at rest)',()=>auto({rune:rune.value}));b.disabled=readonly;settings.append(b);}
   panel.append(status);return true;
  }

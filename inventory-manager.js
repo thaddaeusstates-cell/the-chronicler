@@ -32,14 +32,17 @@ function sanitize(x,old){
 }
 function format(cp){return [Math.floor(cp/100)+' gp',Math.floor(cp%100/10)+' sp',cp%10+' cp'].join(' · ');}
 function priceCP(value){const m=String(value||'').trim().match(/^(\d+)\s*(CP|SP|EP|GP|PP)$/i);if(!m)return null;const n=Number(m[1])*({cp:1,sp:10,ep:50,gp:100,pp:1000})[m[2].toLowerCase()];return int(n,0,MAX)?n:null;}
+const categories=['Weapons','Armor & shields','Tools','Adventuring gear','Consumables','Magic items','Other equipment','Custom items'];
+function equipmentCategory(x){if(x.custom_item||x.homebrew_id)return 'Custom items';if(categories.includes(x.category))return x.category;const kind=String(x.gear?.kind||x.kind||x.item_type||x.equipment_category||x.category||'').toLowerCase();if(/weapon/.test(kind))return 'Weapons';if(/armor|armour|shield/.test(kind))return 'Armor & shields';if(/tool|kit|instrument/.test(kind))return 'Tools';if(/potion|consumable|food|ammunition/.test(kind))return 'Consumables';if(/magic|wondrous/.test(kind))return 'Magic items';const name=String(x.name||'');if(/\b(?:rations?|arrows?|bolts?|potions?|torches?)\b/i.test(name))return 'Consumables';if(/adventuring|gear/.test(kind))return 'Adventuring gear';return 'Other equipment';}
+function coinAmount(gp,sp,cp){const v=[gp,sp,cp].map(x=>String(x).trim()===''?0:Number(x));if(!v.every(n=>int(n,0,MAX)))throw Error('Enter whole, nonnegative coin amounts.');const total=v[0]*100+v[1]*10+v[2];if(!int(total,0,MAX))throw Error('Coin amount is too large.');return total;}
 async function catalog(api,row){
  const edition=row.system_version_id==='22334a25-51bb-4c58-9d0e-e50c57320c3f'?'2014':row.system_version_id==='a1ce80e7-adfb-453e-87d4-4a786a77582b'?'2024':null;
  if(!edition)return [];
  const books=row.custom_data?.integrated_050x03?.books||['srd'];
  const list=books.includes('srd')?(window.ChroniclerSessionReady?.catalog()||[]).filter(x=>x.id.startsWith('srd'+edition+':')):[];
- if(edition==='2024'&&books.includes('srd')){const reply=await api('rpc/chronicler_inventory_catalog','POST',{});if(reply?.success&&Array.isArray(reply.items))for(const x of reply.items){const d=x.data||{},same=list.find(y=>y.name.toLowerCase()===x.name.toLowerCase());const cost=priceCP(d.cost_text||d.cost_line||d.price_text||d.cost);if(same){same.price_cp=cost;continue;}list.push({id:'srd2024:'+x.key,name:x.name,creator_summary:d.description_text||d.summary||d.description||'',price_cp:cost});}else throw Error('Equipment registry unavailable.');}
+ if(edition==='2024'&&books.includes('srd')){const reply=await api('rpc/chronicler_inventory_catalog','POST',{});if(reply?.success&&Array.isArray(reply.items))for(const x of reply.items){const d=x.data||{},same=list.find(y=>y.name.toLowerCase()===x.name.toLowerCase());const cost=priceCP(d.cost_text||d.cost_line||d.price_text||d.cost);if(same){same.price_cp=cost;continue;}list.push({id:'srd2024:'+x.key,name:x.name,creator_summary:d.description_text||d.summary||d.description||'',price_cp:cost,equipment_category:d.equipment_category||d.category||d.item_type||x.subcategory||''});}else throw Error('Equipment registry unavailable.');}
  if(edition==='2024'&&books.includes('originals')){const records=await window.ChroniclerPlaytest.catalog(api);list.push(...records.filter(x=>x.category==='equipment'&&x.review_state!=='conflicting_source'&&x.name_status!=='unresolved_name'));}
- return list.map(x=>({key:x.id,name:x.name,description:x.creator_rule_text||x.rule_text||x.creator_summary||'',summary:x.creator_summary||'',price_cp:x.price_cp??priceCP(x.cost_text||x.price_text||x.cost)}));
+ return list.map(x=>({key:x.id,name:x.name,description:x.creator_rule_text||x.rule_text||x.creator_summary||'',summary:x.creator_summary||'',category:equipmentCategory(x),price_cp:x.price_cp??priceCP(x.cost_text||x.price_text||x.cost)}));
 }
 function mount({panel,row,api,save,readonly,personal,templates=[],autoSave,uiState={}}){
  const root=E('div');root.className='ph-inventory';panel.append(root);
@@ -50,11 +53,11 @@ function mount({panel,row,api,save,readonly,personal,templates=[],autoSave,uiSta
  const btn=(name,fn)=>{const x=E('button',name);x.type='button';x.onclick=fn;return x;};
  const input=(box,name,val='',type='text')=>{const l=E('label',name),i=E(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;i.value=val;l.append(i);box.append(l);return i;};
  const commit=op=>{try{if(readonly)return;save(transition(row,op));}catch(e){status.textContent=e.message;}};
- const head=E('div');head.className='ph-wallet';head.append(E('small','Wallet'),E('strong',format(wallet.cp)));
- if(!readonly){const d=E('details');d.append(E('summary','Manage money'));const n=input(d,'Total copper (1 gp = 100 cp)',wallet.cp,'number');d.append(btn('Save funds',()=>commit({kind:'wallet',cp:Number(n.value)})));head.append(d);}root.append(head,status);
+ const head=E('div');head.className='ph-wallet';const coinRow=E('div');coinRow.className='ph-coins';coinRow.setAttribute('aria-label','Wallet balance');for(const [n,v] of [['Gold',Math.floor(wallet.cp/100)],['Silver',Math.floor(wallet.cp%100/10)],['Copper',wallet.cp%10]]){const c=E('span');c.className='ph-coin';c.dataset.coin=n.toLowerCase();c.append(E('strong',String(v)),E('small',n));coinRow.append(c);}head.append(coinRow);
+ if(!readonly){const d=E('details');d.className='ph-money-controls';d.append(E('summary','Manage coins'));const fields=E('div');fields.className='ph-coin-inputs';const g=input(fields,'Gold',0,'number'),si=input(fields,'Silver',0,'number'),c=input(fields,'Copper',0,'number');for(const f of [g,si,c]){f.min=0;f.step=1;f.max=MAX;}const operation=mode=>{try{const amt=coinAmount(g.value,si.value,c.value),next=mode==='add'?wallet.cp+amt:mode==='spend'?wallet.cp-amt:amt;if(!int(next,0,MAX))throw Error(next<0?'Not enough coins.':'Balance is too large.');commit({kind:'wallet',cp:next});}catch(e){status.textContent=e.message;}};d.append(fields,btn('Receive coins',()=>operation('add')),btn('Spend coins',()=>operation('spend')),btn('Set balance',()=>{if(confirm('Replace your current coin balance with these amounts?'))operation('set')}));head.append(d);}root.append(head,status);
  async function loadCatalog(){if(loaded||loading)return;loading=true;status.textContent='Loading catalog details…';try{if(!uiState.catalogPromise)uiState.catalogPromise=catalog(api,row);records=await uiState.catalogPromise;uiState.records=records;loaded=true;status.textContent='';}catch(e){delete uiState.catalogPromise;status.textContent='Catalog details unavailable · owned items remain usable.';}finally{loading=false;draw();}}
  const tabs=E('div');tabs.className='cw-action-filter-group';const stash=btn('Your stash',()=>{view='owned';uiState.view=view;draw();}),shop=btn('Find equipment',()=>{view='available';uiState.view=view;draw();loadCatalog();});tabs.append(stash,shop);root.append(tabs);
- const search=E('input');search.type='search';search.placeholder='Search equipment';search.setAttribute('aria-label','Search equipment');search.value=query;search.oninput=()=>{query=search.value.toLowerCase();uiState.query=query;draw();};root.append(search);
+ const search=E('input');search.type='search';search.placeholder='Search equipment';search.setAttribute('aria-label','Search equipment');search.value=query;search.oninput=()=>{query=search.value.toLowerCase();uiState.query=query;draw();};root.append(search);const filter=E('select');filter.setAttribute('aria-label','Equipment category');for(const cat of ['All categories',...categories]){const o=E('option',cat);o.value=cat;filter.append(o);}filter.value=uiState.category||'All categories';filter.onchange=()=>{uiState.category=filter.value;draw();};root.append(filter);
  const editor=E('div'),list=E('div');list.className='cw-action-list';root.append(editor,list);
  const edit=(base,index=null,buy=false,custom=false)=>{
   editor.replaceChildren();const title=E('h4',index!=null?'Edit item':buy?'Buy equipment':'Add equipment');editor.append(title);
@@ -68,7 +71,8 @@ function mount({panel,row,api,save,readonly,personal,templates=[],autoSave,uiSta
  function draw(){
   stash.setAttribute('aria-pressed',String(view==='owned'));shop.setAttribute('aria-pressed',String(view==='available'));list.replaceChildren();
   const arr=view==='owned'?(row.inventory||[]).map((x,i)=>({x:typeof x==='string'?{name:x}:x,i})).filter(({i})=>!wallet.cashIndexes.includes(i)):[...records,...templates.map(x=>({...x,homebrew_id:x.id,custom_item:true}))].map(x=>({x}));
-  for(const {x,i} of arr.filter(({x})=>(label(x)+' '+(x.description||'')).toLowerCase().includes(query))){
+  const categoryOf=x=>equipmentCategory(ownedGear.get(x.key)||records.find(y=>y.key===x.key)||x);const matches=arr.filter(({x})=>(label(x)+' '+(x.description||'')).toLowerCase().includes(query)&&(filter.value==='All categories'||categoryOf(x)===filter.value));if(view==='available')matches.sort((a,b)=>categories.indexOf(categoryOf(a.x))-categories.indexOf(categoryOf(b.x))||label(a.x).localeCompare(label(b.x)));let last=null;for(const {x,i} of matches){if(view==='available'&&categoryOf(x)!==last){last=categoryOf(x);const h=E('h4',last);h.className='ph-equipment-category';list.append(h);}
+
    if(view==='owned'){
     const entry=E('div');entry.className='ph-item-row';const gear=ownedGear.get(x.key),catalogRecord=records.find(y=>y.key===x.key),price=Number.isInteger(catalogRecord?.price_cp)?catalogRecord.price_cp:null;
     if(gear){
@@ -86,5 +90,5 @@ function mount({panel,row,api,save,readonly,personal,templates=[],autoSave,uiSta
   }if(!list.children.length)list.append(E('small',view==='available'&&!loaded?'Load the equipment catalog to browse.':'No matching equipment.'));
  }draw();if(view==='available'||(row.inventory||[]).some(x=>x?.key))loadCatalog();if(readonly)root.append(E('small','Read-only character.'));
 }
-window.ChroniclerInventory=Object.freeze({currency,transition,format,catalog,mount,priceCP});
+window.ChroniclerInventory=Object.freeze({currency,transition,format,catalog,mount,priceCP,coinAmount,equipmentCategory});
 })();
