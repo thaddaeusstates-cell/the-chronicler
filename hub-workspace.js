@@ -62,17 +62,53 @@ function place(items,requested,{insert=false}={}){if(!validGrid(items)||!validRe
  const result=tryPack(ordered(impacted),[target,...stable],1000)||tryPack(ordered(others),[target],8000);if(!result)return null;const list=items.map(x=>result.find(y=>y.id===x.id)).concat(insert?[target]:[]);return validGrid(list)?list:null;
 }
 function addModule(items,id,size='normal',point=null,specified=null){if(items.some(x=>x.id===id)||items.length>=16)return null;const sh=specified||shape(id,size);if(!Number.isInteger(sh.w)||!Number.isInteger(sh.h)||sh.w<1||sh.h<1||sh.w>COLS||sh.h>ROWS)return null;const r={id,size,...sh,x:0,y:0};if(point){return place(items,{...r,x:clamp(point.x,0,COLS-r.w),y:clamp(point.y,0,ROWS-r.h)},{insert:true});}const first=spaces(r,items)[0];return first?[...items,first]:null;}
+// Temporary focus: keep the origin inside the expanded rectangle. Every other module
+// becomes an edge launcher, allocated to the edge nearest its original direction.
+// Never mutate a preset or enlarge the logical grid.
 function focusLayout(items,id){
  if(!validGrid(items)||!items.some(x=>x.id===id))return items;
- const original=items.find(x=>x.id===id),others=items.filter(x=>x.id!==id);if(!others.length)return [{...original,x:0,y:0,w:COLS,h:ROWS}];
- const candidates=[];for(let w=original.w;w<=COLS;w++)for(let h=original.h;h<=ROWS;h++)for(let x=0;x<=COLS-w;x++)for(let y=0;y<=ROWS-h;y++){const r={...original,x,y,w,h};if(x>original.x||y>original.y||x+w<original.x+original.w||y+h<original.y+original.h||w*h>COLS*ROWS-others.length)continue;const whole=others.filter(o=>!overlap(o,r)),partial=others.filter(o=>overlap(o,r));const local=partial.filter(o=>!(r.x<=o.x&&r.y<=o.y&&r.x+r.w>=o.x+o.w&&r.y+r.h>=o.y+o.h)).length;const score=Math.min(w*h,32)*4+Math.max(0,w*h-32)+whole.length*64+local*12-(partial.length-local)*48-Math.abs(x-original.x)-Math.abs(y-original.y);candidates.push({r,score,whole,partial});}
- candidates.sort((a,b)=>Number(b.r.w*b.r.h>original.w*original.h)-Number(a.r.w*a.r.h>original.w*original.h)||b.score-a.score||b.r.w*b.r.h-a.r.w*a.r.h);
- for(const {r,whole,partial} of candidates){let placed=[r,...whole];if(placed.reduce((n,m)=>n+m.w*m.h,0)+partial.length>COLS*ROWS)continue;
-  // Reserve one nearby cell for each displaced panel, then grow inside its former footprint.
-  const assigned=[];for(const o of partial){const options=spaces({...o,w:1,h:1},placed);options.sort((a,b)=>{const cost=n=>(n.x>=o.x&&n.x<o.x+o.w&&n.y>=o.y&&n.y<o.y+o.h?0:100)+Math.abs(n.x-o.x)+Math.abs(n.y-o.y);return cost(a)-cost(b)});if(!options.length)break;const t={...options[0],launcher:true};placed.push(t);assigned.push({o,t});}if(assigned.length!==partial.length)continue;
-  for(const {o,t} of assigned){const occupied=placed.filter(m=>m.id!==o.id);let best=t;for(let w=1;w<=o.w;w++)for(let h=1;h<=o.h;h++)for(let x=o.x;x+w<=o.x+o.w;x++)for(let y=o.y;y+h<=o.y+o.h;y++){const n={...t,x,y,w,h};if(x<=t.x&&y<=t.y&&x+w>t.x&&y+h>t.y&&w*h>best.w*best.h&&!occupied.some(m=>overlap(n,m)))best=n;}placed=placed.map(m=>m.id===o.id?{...best,launcher:best.w===1||best.h===1}:m);}
-  const result=items.map(m=>placed.find(n=>n.id===m.id));if(validGrid(result))return result;
- }return items;
+ const origin=items.find(x=>x.id===id),others=items.filter(x=>x.id!==id);
+ const cx=r=>r.x+r.w/2,cy=r=>r.y+r.h/2;
+ const sides=['top','bottom','left','right'];
+ const available={top:origin.y>0,bottom:origin.y+origin.h<ROWS,left:origin.x>0,right:origin.x+origin.w<COLS};
+ const preferences=new Map(others.map(o=>{const dx=(cx(o)-cx(origin))/COLS,dy=(cy(o)-cy(origin))/ROWS;
+  const v={top:-dy,bottom:dy,left:-dx,right:dx};
+  return [o.id,sides.filter(k=>available[k]).sort((a,b)=>v[b]-v[a]||sides.indexOf(a)-sides.indexOf(b))];}));
+ const regions=r=>({left:{x:0,y:0,w:r.x,h:ROWS},right:{x:r.x+r.w,y:0,w:COLS-r.x-r.w,h:ROWS},top:{x:r.x,y:0,w:r.w,h:r.y},bottom:{x:r.x,y:r.y+r.h,w:r.w,h:ROWS-r.y-r.h}});
+ let best=null;
+ for(let x=0;x<=origin.x;x++)for(let y=0;y<=origin.y;y++)for(let rt=origin.x+origin.w;rt<=COLS;rt++)for(let bt=origin.y+origin.h;bt<=ROWS;bt++){
+  const r={...origin,x,y,w:rt-x,h:bt-y},area=r.w*r.h;if(COLS*ROWS-area<others.length)continue;
+  const reg=regions(r),cap=Object.fromEntries(sides.map(k=>[k,reg[k].w*reg[k].h])),groups=Object.fromEntries(sides.map(k=>[k,[]]));
+  const pending=[];for(const o of others){const first=preferences.get(o.id)[0];if(cap[first]>0){groups[first].push(o);cap[first]--;}else pending.push(o);}
+  let penalty=0;for(const o of pending){const pref=preferences.get(o.id),k=pref.find(k=>cap[k]>0);if(!k){penalty=Infinity;break;}groups[k].push(o);cap[k]--;penalty+=pref.indexOf(k);}
+  if(!Number.isFinite(penalty))continue;
+  const edges=sides.filter(k=>reg[k].w*reg[k].h>0).length;
+  if(!best||pending.length<best.misses||pending.length===best.misses&&(area>best.area||area===best.area&&(penalty<best.penalty||penalty===best.penalty&&edges<best.edges)))best={r,reg,groups,misses:pending.length,area,penalty,edges};
+ }
+ if(!best)return items; // valid input always has at least the original rectangle as a candidate.
+ const placed=[best.r];
+ for(const side of sides){const region=best.reg[side],group=best.groups[side],vertical=side==='left'||side==='right';if(!group.length)continue;
+  const length=vertical?region.h:region.w,depth=vertical?region.w:region.h;
+  const along=vertical?cy:cx,base=vertical?region.y:region.x;
+  group.sort((a,b)=>along(a)-along(b)||a.id.localeCompare(b.id));
+  const lanes=Math.min(depth,Math.ceil(group.length/length));
+  let offset=0;for(let lane=0;lane<lanes;lane++){
+   const count=Math.ceil((group.length-offset)/(lanes-lane)),chunk=group.slice(offset,offset+count);offset+=count;
+   let start=0;for(let i=0;i<chunk.length;i++){
+    const o=chunk[i],end=i===chunk.length-1?length:clamp(Math.round((along(o)+along(chunk[i+1]))/2-base),start+1,length-(chunk.length-i-1));
+    const line=(side==='left'||side==='top')?lane:depth-1-lane;
+    placed.push({...o,launcher:true,rail:side,x:region.x+(vertical?line:start),y:region.y+(vertical?start:line),w:vertical?1:end-start,h:vertical?end-start:1});start=end;
+   }
+  }
+ }
+ const result=items.map(m=>placed.find(n=>n.id===m.id));return validGrid(result)?result:items;
+}
+// Three-position carousel: changing an inactive mode's preset does not activate that page.
+function cyclePreset(state,mode,delta){const ps=state.byMode[mode];if(!ps?.length)return null;const i=Math.max(0,ps.findIndex(p=>p.id===state.selected[mode]));const next=ps[(i+(delta<0?-1:1)+ps.length)%ps.length];state.selected[mode]=next.id;return next;}
+function presetSwipe(node,onCycle){let start=null,consumed=false;node.addEventListener('pointerdown',e=>{consumed=false;if(e.button!==0||e.isPrimary===false||e.target.closest?.('.hw-preset-arrow,input'))return;start={x:e.clientX,y:e.clientY,id:e.pointerId};});
+ node.addEventListener('pointerup',e=>{if(!start||start.id!==e.pointerId)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;if(Math.abs(dx)>=32&&Math.abs(dx)>Math.abs(dy)*1.4){consumed=true;e.preventDefault();onCycle(dx<0?1:-1);}});
+ node.addEventListener('click',e=>{if(consumed){consumed=false;e.preventDefault();e.stopImmediatePropagation();}},true);
+ for(const name of ['pointercancel','pointerleave','lostpointercapture'])node.addEventListener(name,()=>{start=null;});
 }
 function resizeRect(r,edge,dx,dy){let l=r.x,t=r.y,rt=r.x+r.w,b=r.y+r.h;if(edge.includes('w'))l=clamp(l+dx,0,rt-1);if(edge.includes('e'))rt=clamp(rt+dx,l+1,COLS);if(edge.includes('n'))t=clamp(t+dy,0,b-1);if(edge.includes('s'))b=clamp(b+dy,t+1,ROWS);return {...r,x:l,y:t,w:rt-l,h:b-t};}
 const dragRect=(r,dx,dy)=>({...r,x:clamp(r.x+dx,0,COLS-r.w),y:clamp(r.y+dy,0,ROWS-r.h)});
@@ -99,5 +135,5 @@ function gesture(node,group,index,items,onChange,onTap){const pts=new Map();let 
  node.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest?.('[data-hw-control]'))return;e.preventDefault();node.setPointerCapture?.(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){start={x:e.clientX,y:e.clientY};moved=false;scaled=false;}else if(pts.size===2){pinch=Math.max(1,dist());moved=true;if(node.style)node.style.transform='';} });
  node.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2&&pinch){if(Math.abs(dist()/pinch-1)>.24){node.dataset.previewSize=dist()>pinch?'larger':'smaller';scaled=true;}else{delete node.dataset.previewSize;scaled=false;}return;}if(start&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>9){moved=true;node.classList?.add('hw-dragging');if(node.style){node.style.transform='translate('+(e.clientX-start.x)+'px,'+(e.clientY-start.y)+'px)';node.style.zIndex='8';}for(const other of group.children){delete other.dataset.hwDrop;if(other===node||!other.getBoundingClientRect)continue;const b=other.getBoundingClientRect();if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom)other.dataset.hwDrop='true';}}});
  node.addEventListener('pointerup',e=>{if(!pts.has(e.pointerId))return;const wasPinch=pinch!==null;if(wasPinch&&pts.size===2&&scaled)resize(items[index],dist()>pinch?1:-1);pts.delete(e.pointerId);if(pts.size)return;let changed=wasPinch&&scaled;if(!wasPinch&&moved){const targets=Array.from(group.children);const to=targets.findIndex(n=>{if(n===node)return false;const b=n.getBoundingClientRect();return e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom;});changed=move(items,index,to);}const tapped=!moved&&!wasPinch;delete node.dataset.previewSize;clear();if(changed)onChange();else if(tapped&&onTap)onTap();});node.addEventListener('pointercancel',()=>{delete node.dataset.previewSize;clear();});}
-const api={defaults,catalog,initial,normalize,current,move,resize,replace,insert,key,skillMark,skillAbbr,copy,hold,gesture,COLS,ROWS,validRect,validGrid,overlap,place,addModule,focusLayout,resizeRect,dragRect,cellPoint,gridGesture,shape};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ChroniclerHubWorkspace=api;
+const api={defaults,catalog,initial,normalize,current,move,resize,replace,insert,key,skillMark,skillAbbr,copy,hold,gesture,COLS,ROWS,validRect,validGrid,overlap,place,addModule,focusLayout,cyclePreset,presetSwipe,resizeRect,dragRect,cellPoint,gridGesture,shape};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ChroniclerHubWorkspace=api;
 })(typeof window!=='undefined'?window:globalThis);
