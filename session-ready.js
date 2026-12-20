@@ -31,9 +31,18 @@ const gearByKey=key=>records.find(x=>x.id===key);
 const gearItems=r=>[...new Map((r.inventory||[]).filter(x=>x?.quantity===undefined||x.quantity>0).map(x=>gearByKey(x?.key)).filter(x=>x&&x.id.startsWith('srd'+ed(r)+':')).map(x=>[x.id,x])).values()];
 const armorTraining={barbarian:'light medium shield',bard:'light',cleric:'light medium shield',druid:'light medium shield',fighter:'light medium heavy shield',monk:'',paladin:'light medium heavy shield',ranger:'light medium shield',rogue:'light',sorcerer:'',warlock:'light',wizard:'',runeforger:'light medium shield',conduit:'light medium',harbinger:'light'};
 const martial=new Set(['barbarian','fighter','paladin','ranger']);
+// The first class keeps its recorded starting training. Later SRD classes
+// contribute only their published multiclass grants; unknown Original grants
+// are never inferred from a starting-class table.
+const multiArmor={barbarian:'shield',bard:'light',cleric:'light medium shield',druid:'light medium shield',fighter:'light medium shield',monk:'',paladin:'light medium shield',ranger:'light medium shield',rogue:'light',sorcerer:'',warlock:'light',wizard:''};
 function proficiency(r,g){
- const t=tracks(r)[0];if(!t||tracks(r).length!==1)return null;
- if(g.kind==='armor'||g.kind==='shield')return (armorTraining[t.cls]||'').split(' ').includes(g.kind==='shield'?'shield':g.group);
+ const ts=tracks(r),t=ts[0];if(!t)return null;
+ if(g.kind==='armor'||g.kind==='shield'){
+  const kind=g.kind==='shield'?'shield':g.group;if((armorTraining[t.cls]||'').split(' ').includes(kind))return true;
+  if(ts.slice(1).some(x=>(multiArmor[x.cls]||'').split(' ').includes(kind)))return true;
+  return ts.length===1&&Object.hasOwn(armorTraining,t.cls)?false:null;
+ }
+ if(ts.length>1&&ts.slice(1).some(x=>martial.has(x.cls)))return true;
  if(martial.has(t.cls)||t.sub==='originals:SUB-050')return true;
  if(g.group==='simple'){
   if(ed(r)==='2014'&&['wizard','sorcerer'].includes(t.cls))return null; // specific named weapons handled below
@@ -43,11 +52,11 @@ function proficiency(r,g){
  return null; // species, subclass, extra weapon trainings and specific proficiency need confirmation
 }
 function weaponProf(r,item){
- const t=tracks(r)[0];if(!t||tracks(r).length!==1)return null;
- const n=item.name,g=item.gear;
+ const ts=tracks(r),t=ts[0];if(!t)return null;
+ const n=item.name,g=item.gear;if(ts.slice(1).some(x=>martial.has(x.cls)))return proficiency(r,g);
  if(ed(r)==='2014'){
-  if(['wizard','sorcerer'].includes(t.cls))return ['Dagger','Dart','Sling','Quarterstaff','Light Crossbow'].includes(n);
-  if(t.cls==='druid')return ['Club','Dagger','Dart','Javelin','Mace','Quarterstaff','Scimitar','Sickle','Sling','Spear'].includes(n);
+  if(['wizard','sorcerer'].includes(t.cls))return ['Dagger','Dart','Sling','Quarterstaff','Light Crossbow'].includes(n)?true:ts.length===1?false:null;
+  if(t.cls==='druid')return ['Club','Dagger','Dart','Javelin','Mace','Quarterstaff','Scimitar','Sickle','Sling','Spear'].includes(n)?true:ts.length===1?false:null;
   if(['bard','rogue'].includes(t.cls)&&['Hand Crossbow','Longsword','Rapier','Shortsword'].includes(n))return true;
   if(t.cls==='monk'&&n==='Shortsword')return true;
  }else if(t.cls==='rogue'&&g.group==='martial'&&(g.ability==='finesse'||g.properties.includes('Light')))return true;
@@ -55,12 +64,13 @@ function weaponProf(r,item){
 }
 function loadout(r){const s=r.custom_data?.session_ready_050x05||{};const owned=gearItems(r);const weapons=owned.filter(x=>x.gear.kind==='weapon'&&(!Array.isArray(s.weapons)||s.weapons.includes(x.id))).map(x=>x.id);return {weapons,armor:owned.some(x=>x.id===s.armor&&x.gear.kind==='armor')?s.armor:'',shield:owned.some(x=>x.id===s.shield&&x.gear.kind==='shield')?s.shield:'',shieldTrained:typeof s.shieldTrained==='boolean'?s.shieldTrained:null,concentration:typeof s.concentration==='string'?s.concentration:'',rune:owned.some(x=>x.id===s.rune&&x.gear.kind==='weapon')?s.rune:''};}
 const equippedWeapons=r=>gearItems(r).filter(x=>x.gear.kind==='weapon'&&loadout(r).weapons.includes(x.id));
+const shieldTraining=r=>loadout(r).shieldTrained??proficiency(r,{kind:'shield'});
 function ac(r){
  const dex=mod(r,'dex'),s=loadout(r),a=gearByKey(s.armor)?.gear;if(dex==null)return {value:null,notes:[]};
  const notes=[];let value=a?a.base+(a.group==='light'?dex:a.group==='medium'?Math.min(2,dex):0):10+dex;
  if(a){if(proficiency(r,a)!==true)notes.push('Confirm armor training; untrained armor restricts attacks, checks and spellcasting.');if(a.stealth)notes.push('Stealth disadvantage.');if(a.strength&&((typeof r.attributes?.str==='number'?r.attributes.str:r.attributes?.str?.score??10)<a.strength))notes.push('Check STR '+a.strength+' requirement; speed penalty may apply.');}
- if(!a){for(const [cls,k] of [['conduit','con'],['barbarian','con'],['monk','wis']])if(level(r,cls)&&mod(r,k)!=null&&(!s.shield||cls==='barbarian')&&tracks(r).length===1){value=Math.max(value,10+dex+mod(r,k));notes.push('Unarmored Defense; verify applicable class feature.');}}
- if(s.shield){const trained=s.shieldTrained??proficiency(r,{kind:'shield'});if(trained===true||ed(r)==='2014')value+=2;if(trained!==true)notes.push('Shield training requires confirmation.');}
+ if(!a){const ts=tracks(r),candidates=ts.filter(t=>['conduit','barbarian','monk'].includes(t.cls)&&t.level>=1);if(ts.length>1&&candidates.some(t=>t.cls==='conduit'))notes.push('Review Original multiclass Unarmored Defense at the table.');else if(candidates.length){const cls=candidates[0].cls,k=cls==='monk'?'wis':'con';if(mod(r,k)!=null&&(!s.shield||cls==='barbarian')){value=Math.max(value,10+dex+mod(r,k));notes.push('Unarmored Defense ('+cls+'); verify applicable class feature.');}}}
+ if(s.shield){const trained=shieldTraining(r);if(trained===true||ed(r)==='2014')value+=2;if(trained!==true)notes.push(trained===false?(ed(r)==='2014'?'Shield equipped without training; apply edition restrictions at the table.':'Shield equipped without training: no +2 AC. Confirm training if another feature grants it.'):(ed(r)==='2014'?'Shield training unconfirmed; review edition restrictions.':'Shield training unconfirmed: no +2 AC until confirmed.'));}
  if(Number.isInteger(r.attributes?.ac))return {value:r.attributes.ac,computed:value,notes:['Manual AC override takes precedence.',...notes]};
  return {value,notes};
 }
@@ -95,7 +105,7 @@ function mount({panel,r,button,save,autoSave,stage,openCheck,kind,attackKind}){
   const a=ac(r);panel.append(E('strong','Equipped gear · AC '+(a.value??'—')));for(const n of a.notes)panel.append(E('small',n));
   const auto=changes=>autoSave?autoSave(changes):commit(changes);
   const settings=E('details');settings.className='ph-equipment-rules';settings.append(E('summary','Equipment training and timing'),E('small','Equip and unequip owned gear in the inventory list. Confirm don/doff timing and armor training at the table.'));
-  const st=select(settings,'Shield training',[['','Class baseline'],['yes','Confirmed trained'],['no','Not trained']],s.shieldTrained==null?'':s.shieldTrained?'yes':'no');st.onchange=()=>auto({shieldTrained:st.value===''?null:st.value==='yes'});st.disabled=readonly;panel.append(settings);
+  const training=shieldTraining(r);settings.append(E('small','Shield training: '+(training===true?'Trained · +2 AC when equipped':training===false?'Not trained · '+(ed(r)==='2014'?'edition restrictions apply':'no AC bonus'):'Unconfirmed · review class or other grants')));const st=select(settings,'Shield training',[['','Class baseline'],['yes','Confirmed trained'],['no','Not trained']],s.shieldTrained==null?'':s.shieldTrained?'yes':'no');st.onchange=()=>auto({shieldTrained:st.value===''?null:st.value==='yes'});st.disabled=readonly;panel.append(settings);
   if(level(r,'runeforger')){const rune=select(settings,'Combat rune weapon',[['','None'],...owned.filter(x=>x.gear.kind==='weapon'&&(x.gear.group==='simple'||weaponProf(r,x)===true)).map(x=>[x.id,x.name])],s.rune);rune.disabled=readonly;const b=button('Confirm rune (at rest)',()=>auto({rune:rune.value}));b.disabled=readonly;settings.append(b);}
   panel.append(status);return true;
  }
@@ -136,5 +146,5 @@ const autoGrantMap={
 };
 function autoGrants(tracks,records){const grants=[];for(const t of tracks){if(!t.sub?.startsWith('originals:'))continue;for(const [at,...ids] of autoGrantMap[t.sub.slice(10)]||[])if(t.level>=at)for(const id of ids){const key='originals:'+id,r=records.find(r=>r.id===key);if(r&&r.review_state!=='conflicting_source'&&Number.isInteger(r.creator_min_level)&&t.level>=r.creator_min_level)grants.push({id:key,cls:t.cls,sub:t.sub});}}return grants;}
 function schematicAction(r,granted){if(r.category==='omens'&&/^originals:OMN-0(?:0[1-9]|10)$/.test(r.id)&&Number.isInteger(r.creator_min_level)){const i=Number(r.id.slice(-3)),cost=[0,1,1,1,1,2,2,2,3,2,3][i];return {kind:'ability',classes:['harbinger'],min_level:r.creator_min_level,timing:'bonus',costs:{fate:cost},omen:true,source:'Original sourcebook pp. 1524–1526',resolution:'table_manual'};}if(r.category!=='schematics'||!Number.isInteger(r.creator_tier))return r.action;let capacity=r.action?.capacity??r.creator_tier;const sub=granted?.sub;if(sub==='originals:SUB-049'&&r.id==='originals:SCH-012')capacity=Math.max(1,capacity-1);if(sub==='originals:SUB-051'&&r.id==='originals:SCH-025'||sub==='originals:SUB-052'&&r.id==='originals:SCH-024')capacity=Math.max(1,capacity-1);return {kind:'ability',timing:'manual',...r.action,capacity};}
-window.ChroniclerSessionReady=Object.freeze({autoGrants,schematicAction,catalog,gearItems,gearByKey,loadout,equippedWeapons,equipDelta,ac,attack,unarmed,stats,proficiency,update,mount});
+window.ChroniclerSessionReady=Object.freeze({autoGrants,schematicAction,catalog,gearItems,gearByKey,loadout,equippedWeapons,equipDelta,shieldTraining,ac,attack,unarmed,stats,proficiency,update,mount});
 })();
