@@ -922,3 +922,40 @@ main .campaign-back{align-self:flex-start;flex:none;margin:4px 0;padding:7px 12p
 .ch-player .jd-status{flex:none;min-height:0;margin:0;text-align:center;font-size:.7rem;line-height:1.15;color:var(--muted,#b9c4cc)}
 .ch-player .jd-status:empty{display:none}
 @media(max-width:650px){.ch-player .jd-toolbar{gap:3px}.ch-player .jd-toolbar button,.ch-player .jd-more>summary{padding:3px 5px;font-size:.72rem}}
+
+/* 050X.05J B.5 — genuine two-page books; edge-to-edge single-screen tablets/boards. */
+.ch-player .jd-spread-scene{width:min(100cqw,177.777cqh);aspect-ratio:16/9;container-type:inline-size}
+.ch-player .jd-spread-scene[data-layout=freeform]{width:100%;height:100%;aspect-ratio:auto;max-width:none}
+.ch-player .jd-page-surface{position:absolute;z-index:3;min-width:0;min-height:0;isolation:isolate;border-radius:2px;overflow:visible}
+.ch-player .jd-page-content{position:absolute;inset:0;min-width:0;min-height:0;overflow:hidden}
+.ch-player .jd-page-content .jd-embedded{height:100%;width:100%;padding:0;gap:0;min-height:0;display:block}
+.ch-player .jd-spread-scene .jd-page-content .jd-board{position:absolute;inset:0!important;width:100%!important;height:100%!important;min-height:0;border:0!important;box-shadow:none;background:transparent!important;border-radius:2px!important}
+.ch-player .jd-physical-page{position:absolute;bottom:-1.25em;left:50%;transform:translateX(-50%);color:#714c30;font:600 clamp(10px,1.05cqw,16px) Georgia,serif;pointer-events:none;text-shadow:0 1px #fff6dc}
+.ch-player .jd-spread-scene[data-layout=freeform] .jd-page-content{background:#f9f3e4}
+.ch-player .jd-spread-scene[data-layout=freeform][data-skin="JRN-009"] .jd-page-content,.ch-player .jd-spread-scene[data-layout=freeform][data-skin="JRN-011"] .jd-page-content{background:#24282b}
+.ch-player .jd-spread-scene[data-skin-missing=true] .jd-page-content{background:#efe3c8;border:1px solid #9e845a}
+.ch-player .jd-spread-scene[data-skin-missing=true][data-skin="JRN-011"] .jd-page-content,.ch-player .jd-spread-scene[data-skin-missing=true][data-skin="JRN-009"] .jd-page-content{background:#313638}
+.ch-player .jd-spread-scene[data-skin-missing=true]::after{content:'Journal artwork unavailable · reload after deploying assets';position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:.7rem;color:var(--muted,#c6cbd0);white-space:nowrap}
+.ch-player .jd-style-panel{width:min(360px,82vw);display:flex;flex-direction:column;align-items:stretch;gap:7px}
+.ch-player .jd-style-panel .hc-preview{width:100%;max-width:none;flex:none}
+.ch-player .jd-style-panel label{font-size:.78rem;display:grid;gap:3px;color:var(--muted,#b8c3ca)}
+.ch-player .jd-style-select{width:100%;min-width:0}
+.ch-player .jd-style-menu>summary{color:var(--accent,#d5b16b);font-weight:700}
+.ch-player .jd-toolbar{box-shadow:0 5px 20px #0007}
+.ch-player .jd-embedded .jd-toolbar[hidden]{display:none!important}
+.ch-player .sc-deploy-card{display:grid;gap:8px;padding:12px;border:1px solid var(--accent,#d5b16b);border-radius:10px;background:color-mix(in srgb,var(--panel,#20272f) 90%,var(--accent,#d5b16b))}
+.ch-player .sc-deploy-card>button:first-of-type{color:#181c1e;background:var(--accent,#d5b16b);border-color:var(--accent,#d5b16b);font-weight:750}
+.ch-player .sc-deploy-card>button:disabled{opacity:.48}
+
+/* B.5 recovery: primary rest flow, optional physical dice and manual controls. */
+.ph-rest-simple{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.ph-rest-choice{display:grid;gap:8px;align-content:start}.ph-rest-choice>button{min-height:52px;color:var(--gold,#dfba75);font-weight:750}
+.ph-rest-confirm,.ph-rest-receipt{border:1px solid var(--gold,#8c7548);border-radius:12px;padding:14px;margin:12px 0}.ph-rest-confirm[hidden]{display:none}
+.ph-rest-confirm button,.ph-rest-receipt button{margin:6px 8px 0 0}.ph-rest-receipt p{margin:6px 0}
+.ph-rest-hit,.ph-module[data-module="Hit dice & rests"]>details{margin-top:12px;padding:10px 0;border-top:1px solid #ffffff20}
+.sc-deploy-card{display:grid;gap:10px;border:1px solid #d7b47070;border-radius:12px;padding:14px;margin:10px 0}.sc-deploy-card>button:first-of-type{background:#6a5835;color:#fff3d0;font-weight:750}
+@media(max-width:450px){.ph-rest-simple{grid-template-columns:1fr}}
+.ch-player .jd-skin-image[hidden]{display:none!important}
+.ch-player .jd-spread-scene[data-skin-missing=true] .jd-accent-mask{display:none}
+.ch-player .jd-page-surface[data-selected=true]>.jd-physical-page{color:#805124;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.ch-player .jd-style-menu>summary{white-space:nowrap}
