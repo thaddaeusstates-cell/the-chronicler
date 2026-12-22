@@ -9,7 +9,7 @@ const supported=r=>[ed24,ed14].includes(r.system_version_id);
 const classLevel=(r,k)=>{const d=r.custom_data?.integrated_050x03||{};return Array.isArray(d.classes)&&d.classes.length?Number(d.classes.find(t=>t.cls===k)?.level||0):d.cls===k?Number(d.level||r.progression?.level||1):0;};
 const blank=()=>({version:1,round:0,phase:'outside',used:{action:false,bonus:false,reaction:false},casts:[],log:[],configured:[],energy:null,omens:[],generationRound:null});
 function state(r){const p=r.custom_data?.playtest_050x04;return p?.version===1?{...blank(),...clone(p)}:blank();}
-function start(r){const s=state(r);if(r.status==='archived'||!supported(r)||s.phase==='own')throw Error('End your current turn before starting another.');const companion=window.ChroniclerCompanions?.turnStart(r,s);s.round++;s.phase='own';s.used={action:false,bonus:false,reaction:false};s.casts=[];return patch(companion?{...r,custom_data:{...r.custom_data,[window.ChroniclerCompanions.KEY]:companion}}:r,s);}
+function start(r){const s=state(r);if(r.status==='archived'||!supported(r)||s.phase==='own')throw Error('End your current turn before starting another.');const companion=window.ChroniclerCompanions?.turnStart(r,s);s.round++;s.phase='own';s.used={action:false,bonus:false,reaction:false};s.casts=[];return companion?window.ChroniclerCompanions.companionPatch(r,companion,s):patch(r,s);}
 function end(r){const s=state(r);if(r.status==='archived'||s.phase!=='own')throw Error('Start your turn first.');s.phase='between';s.casts=[];s.omens=(s.omens||[]).filter(x=>x.expires>s.round);return patch(r,s);}
 function patch(r,s,resources){return {custom_data:{...r.custom_data,playtest_050x04:s},...(resources?{resources}:{})};}
 const basicDescriptions={
