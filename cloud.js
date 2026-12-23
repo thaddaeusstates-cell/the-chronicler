@@ -3,7 +3,7 @@ const cloudURL='https://rhdyosyskzobbgbjstbq.supabase.co', cloudKey='sb_publisha
 const authKey='chronicler-auth-v3', linksKey='chronicler-links-v3';
 let auth=null, links={}, busy=false, timer, accountReady=false, accountOwner=null, accountClosed=false;
 try{auth=JSON.parse(localStorage.getItem(authKey))}catch{}
-const panel=document.createElement('section');panel.style.cssText='margin:12px auto;max-width:1000px;padding:12px';panel.innerHTML='<strong>Cloud connection · v4.5.5E.5.21</strong> <button id="cloudLogin">Sign in with Google</button><button id="cloudSwitch">Switch account</button><button id="cloudLogout">Sign out</button><button id="cloudSync">Sync now</button><button id="cloudLink">Link local campaigns</button><div id="cloudStatus" role="status"></div>';const cloudDialog=document.createElement('dialog');cloudDialog.id='cloudDialog';const closeCloud=document.createElement('button');closeCloud.textContent='Close';closeCloud.onclick=()=>cloudDialog.close();cloudDialog.append(closeCloud,panel);document.body.append(cloudDialog);const cloudBadge=document.createElement('button');cloudBadge.id='cloudBadge';cloudBadge.textContent='☁';cloudBadge.setAttribute('aria-label','Cloud status');cloudBadge.onclick=()=>cloudDialog.showModal();document.body.append(cloudBadge);
+const panel=document.createElement('section');panel.style.cssText='margin:12px auto;max-width:1000px;padding:12px';panel.innerHTML='<strong>Cloud connection · v4.5.5E.5.22</strong> <button id="cloudLogin">Sign in with Google</button><button id="cloudSwitch">Switch account</button><button id="cloudLogout">Sign out</button><button id="cloudSync">Sync now</button><button id="cloudLink">Link local campaigns</button><div id="cloudStatus" role="status"></div>';const cloudDialog=document.createElement('dialog');cloudDialog.id='cloudDialog';const closeCloud=document.createElement('button');closeCloud.textContent='Close';closeCloud.onclick=()=>cloudDialog.close();cloudDialog.append(closeCloud,panel);document.body.append(cloudDialog);const cloudBadge=document.createElement('button');cloudBadge.id='cloudBadge';cloudBadge.textContent='☁';cloudBadge.setAttribute('aria-label','Cloud status');cloudBadge.onclick=()=>cloudDialog.showModal();document.body.append(cloudBadge);
 function cloudStatus(s){cloudBadge.textContent=/paused|issues|not completed|unable/i.test(s)?'☁ !':/offline|local mode|signed out/i.test(s)?'☁ −':/complete/i.test(s)?'☁ ✓':'☁ …';cloudBadge.title=s;cloudBadge.setAttribute('aria-label',s);document.getElementById('cloudStatus').textContent=s;document.getElementById('cloudLogin').hidden=!!auth;for(const id of ['cloudSwitch','cloudLogout','cloudSync','cloudLink'])document.getElementById(id).hidden=!auth;}
 function storeAuth(a){localStorage.setItem(authKey,JSON.stringify(a));auth=a;}
 function storeLinks(){if(!accountReady||accountClosed)throw Error('Account locked');localStorage.setItem(linksKey+':'+accountOwner,JSON.stringify(links));}
@@ -104,7 +104,7 @@ async function bootAccount(){
  const h=new URLSearchParams(location.hash.slice(1));
  try{
  if(h.has('access_token')){storeAuth({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),expires_at:Date.now()/1000+Number(h.get('expires_in')||3600)});history.replaceState(null,'',location.pathname+location.search);}
- if(!auth){cloudStatus('Signed out · sign in to open your campaigns');cloudDialog.showModal();return;}
+ if(!auth){cloudStatus(window.ChroniclerCampaignJoin?.hasPending()?'Signed out · sign in with Google to join the campaign':'Signed out · sign in to open your campaigns');cloudDialog.showModal();return;}
  const owner=await ensureAuth();if(accountClosed)return;
  accountOwner=owner;key='chronicler-library-v21:'+owner;
  const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&!validLibrary(saved))throw Error('Account cache invalid; retained for recovery');
@@ -112,7 +112,19 @@ async function bootAccount(){
  // Recover only legacy campaigns with an explicit link to this verified account.
  if(!saved){const legacy=JSON.parse(localStorage.getItem('chronicler-library-v21')||'null');const oldLinks=JSON.parse(localStorage.getItem(linksKey)||'{}');if(validLibrary(legacy)){for(const c of legacy.campaigns){const l=oldLinks[c.id];if(l?.owner===owner){library.campaigns.push(c);links[c.id]=l;}}}}
  known=new Set(library.campaigns.map(c=>c.id));accountReady=true;storeLinks();if(!originalPersist())throw Error('Cannot save account cache');home();document.body.classList.remove('account-locked');cloudStatus('Account verified · '+auth.user.email);await sync();
+ if(window.ChroniclerCampaignJoin?.hasPending())window.ChroniclerResumeJoin?.();
  }catch(e){accountReady=false;key=null;document.body.classList.add('account-locked');cloudStatus('Account locked · '+e.message+' · reconnect or sign out');if(!cloudDialog.open)cloudDialog.showModal();}
 }
+window.ChroniclerResumeJoin=()=>{
+ if(!accountReady||accountClosed||!window.ChroniclerCampaignJoin?.hasPending())return;
+ if(cloudDialog.open)cloudDialog.close();
+ const owner=accountOwner,valid=()=>accountReady&&!accountClosed&&accountOwner===owner;
+ const api=async(path,method='GET',body)=>{if(!valid())throw Error('Account changed');await ensureAuth();if(!valid())throw Error('Account changed');const r=await request('/rest/v1/'+path,method,body);if(!valid())throw Error('Account changed');return r;};
+ window.ChroniclerCampaignJoin.openPending({owner,email:auth.user?.email,valid,api,onJoined:()=>window.ChroniclerRefreshCampaigns?.(),onCharacters:()=>window.ChroniclerShowCharacters?.(),onSwitch:()=>leaveAccount(true),onLaunch:async r=>{
+   try{const instances=await api('rpc/chronicler_get_my_character_instances','POST',{});const instance=instances.find(i=>i.campaign_id===r.campaign_id&&i.character_id===r.character_id&&!i.archived);
+   if(!instance||!valid())throw Error('Campaign assignment not available yet.');window.ChroniclerCampaignHub.open({campaign:r.campaign_id,instance,owner,valid});}
+   catch(e){if(valid())window.chroniclerOpenPlayerDiscoveries?.(r.campaign_id);}
+ }});
+};
 // Wait until all workspace scripts have installed their handlers.
 window.addEventListener('DOMContentLoaded',bootAccount,{once:true});

@@ -984,3 +984,16 @@ main .campaign-back{align-self:flex-start;flex:none;margin:4px 0;padding:7px 12p
 .ci-roster-form .ci-row{justify-content:space-between}.ci-roster-form label:first-child{display:flex;flex-direction:row-reverse;align-items:center}.ci-roster-form input[type=number]{width:100px}
 .ch-player .ci-creature{padding:5px;background:transparent}.ch-player .ci-vitals>*{padding:3px;font-size:.8rem}
 @media(max-width:600px){.ci-dialog{width:98vw;max-height:96dvh}.ci-vitals>*{font-size:.84rem}.ci-top h2{font-size:1.1rem}.ci-dialog summary .ci-row{gap:4px}}
+
+/* C.1b campaign join and accessible sourcebook controls */
+.ch-join-dialog{width:min(620px,94vw);max-width:94vw;box-sizing:border-box;padding:clamp(12px,3vw,24px)}
+.ch-join-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:var(--panel,#202830);z-index:1}
+.ch-join-dialog>header h2{margin:0;overflow-wrap:anywhere}
+.ch-join-dialog input{width:100%;box-sizing:border-box}
+.ch-join-dialog button,.ch-resume-invite{min-height:44px;touch-action:manipulation}
+.ch-join-dialog .ch-join-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ch-join-dialog .ch-campaign-choice{margin-block:12px}
+.ch-resume-invite:not([hidden]){display:block;margin:8px 0 12px}
+.integrated-wizard .cw-books>label{cursor:pointer;touch-action:manipulation;min-height:44px}
+
+#worlds .world>button{margin:10px 6px 0 0;min-height:44px;touch-action:manipulation}
