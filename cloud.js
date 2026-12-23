@@ -3,17 +3,48 @@ const cloudURL='https://rhdyosyskzobbgbjstbq.supabase.co', cloudKey='sb_publisha
 const authKey='chronicler-auth-v3', linksKey='chronicler-links-v3';
 let auth=null, links={}, busy=false, timer, accountReady=false, accountOwner=null, accountClosed=false;
 try{auth=JSON.parse(localStorage.getItem(authKey))}catch{}
-const panel=document.createElement('section');panel.style.cssText='margin:12px auto;max-width:1000px;padding:12px';panel.innerHTML='<strong>Cloud connection · v4.5.5E.5.20</strong> <button id="cloudLogin">Sign in with Google</button><button id="cloudLogout">Sign out</button><button id="cloudSync">Sync now</button><button id="cloudLink">Link local campaigns</button><div id="cloudStatus" role="status"></div>';const cloudDialog=document.createElement('dialog');cloudDialog.id='cloudDialog';const closeCloud=document.createElement('button');closeCloud.textContent='Close';closeCloud.onclick=()=>cloudDialog.close();cloudDialog.append(closeCloud,panel);document.body.append(cloudDialog);const cloudBadge=document.createElement('button');cloudBadge.id='cloudBadge';cloudBadge.textContent='☁';cloudBadge.setAttribute('aria-label','Cloud status');cloudBadge.onclick=()=>cloudDialog.showModal();document.body.append(cloudBadge);
-function cloudStatus(s){cloudBadge.textContent=/paused|issues|not completed|unable/i.test(s)?'☁ !':/offline|local mode|signed out/i.test(s)?'☁ −':/complete/i.test(s)?'☁ ✓':'☁ …';cloudBadge.title=s;cloudBadge.setAttribute('aria-label',s);document.getElementById('cloudStatus').textContent=s;document.getElementById('cloudLogin').hidden=!!auth;for(const id of ['cloudLogout','cloudSync','cloudLink'])document.getElementById(id).hidden=!auth;}
+const panel=document.createElement('section');panel.style.cssText='margin:12px auto;max-width:1000px;padding:12px';panel.innerHTML='<strong>Cloud connection · v4.5.5E.5.21</strong> <button id="cloudLogin">Sign in with Google</button><button id="cloudSwitch">Switch account</button><button id="cloudLogout">Sign out</button><button id="cloudSync">Sync now</button><button id="cloudLink">Link local campaigns</button><div id="cloudStatus" role="status"></div>';const cloudDialog=document.createElement('dialog');cloudDialog.id='cloudDialog';const closeCloud=document.createElement('button');closeCloud.textContent='Close';closeCloud.onclick=()=>cloudDialog.close();cloudDialog.append(closeCloud,panel);document.body.append(cloudDialog);const cloudBadge=document.createElement('button');cloudBadge.id='cloudBadge';cloudBadge.textContent='☁';cloudBadge.setAttribute('aria-label','Cloud status');cloudBadge.onclick=()=>cloudDialog.showModal();document.body.append(cloudBadge);
+function cloudStatus(s){cloudBadge.textContent=/paused|issues|not completed|unable/i.test(s)?'☁ !':/offline|local mode|signed out/i.test(s)?'☁ −':/complete/i.test(s)?'☁ ✓':'☁ …';cloudBadge.title=s;cloudBadge.setAttribute('aria-label',s);document.getElementById('cloudStatus').textContent=s;document.getElementById('cloudLogin').hidden=!!auth;for(const id of ['cloudSwitch','cloudLogout','cloudSync','cloudLink'])document.getElementById(id).hidden=!auth;}
 function storeAuth(a){localStorage.setItem(authKey,JSON.stringify(a));auth=a;}
 function storeLinks(){if(!accountReady||accountClosed)throw Error('Account locked');localStorage.setItem(linksKey+':'+accountOwner,JSON.stringify(links));}
 async function request(path,method='GET',body,token=auth?.access_token){if(accountClosed)throw Error('Account locked');if(path.startsWith('/rest/')&&!accountReady)throw Error('Account verification required');const r=await fetch(cloudURL+path,{method,headers:{apikey:cloudKey,Authorization:'Bearer '+(token||cloudKey),'Content-Type':'application/json',Prefer:'return=representation'},...(body===undefined?{}:{body:JSON.stringify(body)})});const t=await r.text();if(accountClosed)throw Error('Account locked');if(!r.ok)throw Error('Server '+r.status+': '+t.slice(0,180));return t?JSON.parse(t):null;}
 async function ensureAuth(){if(!auth)throw Error('Sign in first');if(auth.expires_at<Date.now()/1000+90){const a=await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:auth.refresh_token},null);storeAuth({...a,expires_at:Date.now()/1000+a.expires_in});}const u=await request('/auth/v1/user');if(!u.id)throw Error('Account unavailable');if(accountOwner&&accountOwner!==u.id)throw Error('Account changed');if(auth.user?.id!==u.id)storeAuth({...auth,user:u});return u.id;}
 const redirect=location.origin+location.pathname;
-document.getElementById('cloudLogin').onclick=()=>{location.href=cloudURL+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(redirect)};
+// Always ask Google to choose an account, even when its browser cookies still contain a session.
+function googleAccountChooserURL(){
+ const url=new URL(cloudURL+'/auth/v1/authorize');
+ url.searchParams.set('provider','google');
+ url.searchParams.set('redirect_to',redirect);
+ url.searchParams.set('prompt','select_account');
+ return url.href;
+}
+function openGoogleAccountChooser(){location.href=googleAccountChooserURL();}
+document.getElementById('cloudLogin').onclick=openGoogleAccountChooser;
 function lockAccount(){accountClosed=true;accountReady=false;key=null;clearTimeout(timer);document.body.style.visibility='hidden';}
 window.addEventListener('storage',e=>{if(e.key===authKey){lockAccount();location.reload();}});
-document.getElementById('cloudLogout').onclick=async()=>{if(busy)return;if(!confirm('Sign out? Your account-specific data stays on this device.'))return;const token=auth?.access_token;lockAccount();storeAuth(null);try{await fetch(cloudURL+'/auth/v1/logout',{method:'POST',headers:{apikey:cloudKey,Authorization:'Bearer '+token},signal:AbortSignal.timeout(3000)})}catch{}location.reload();};
+async function leaveAccount(switchAccount=false){
+ if(accountClosed)return;
+ if(busy){cloudStatus('Sync in progress · please wait before switching or signing out.');return;}
+ if(!confirm(switchAccount?'Switch Google account? Your current account’s saved data stays on this device.':'Sign out? Your account-specific data stays on this device.'))return;
+ const token=auth?.access_token;
+ // Lock this account before any asynchronous work, including other tabs via storage events.
+ lockAccount();storeAuth(null);
+ // Revoke only this device's Supabase session where possible. Do not sign the other device out.
+ // A timeout/network failure must not prevent the user from selecting another account.
+ if(token){
+  let timeout,controller;
+  try{
+   controller=new AbortController();
+   await Promise.race([
+    fetch(cloudURL+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:cloudKey,Authorization:'Bearer '+token},signal:controller.signal}),
+    new Promise(resolve=>{timeout=setTimeout(()=>{controller.abort();resolve();},3000);})
+   ]);
+  }catch{}finally{clearTimeout(timeout);}
+ }
+ if(switchAccount)openGoogleAccountChooser();else location.reload();
+}
+document.getElementById('cloudLogout').onclick=()=>leaveAccount(false);
+document.getElementById('cloudSwitch').onclick=()=>leaveAccount(true);
 function payload(c){return {format:'chronicler-v21',campaign:{id:c.id,name:c.name,genre:c.genre,rules:c.rules,tone:c.tone||'',data:c.data}};}
 function canonical(x){if(Array.isArray(x))return x.map(canonical);if(x&&typeof x==='object')return Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])]));return x;}
 function snapshot(c){return JSON.stringify(canonical(payload(c)));}
